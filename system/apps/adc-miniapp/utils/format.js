@@ -11,12 +11,28 @@ function ymd(d) {
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
 }
 
-/** 未来 n 天的日期条：[{date:'2026-11-24', week:'周二', day:'24', month:'11', short:'11/24'}] */
-function buildDays(n) {
+/** Java LocalDate.plusMonths 的等价实现：目标月没有这一天时落到该月最后一天。 */
+function addMonthsClamped(d, n) {
+  const y = d.getFullYear()
+  const m = d.getMonth() + n
+  const last = new Date(y, m + 1, 0).getDate()
+  return new Date(y, m, Math.min(d.getDate(), last))
+}
+
+/**
+ * 可预约日期条：从今天到「下个月同一天」，与后端 MAX_MONTHS_AHEAD 及 Web 表单一致。
+ * [{date:'2026-11-24', week:'周二', day:'24', month:'11', short:'11/24'}]
+ *
+ * 注意月末：1/31 加一个月，Java plusMonths 得到 2/28，而 JS 的 new Date(y, m+1, 31)
+ * 会溢出到 3/3。必须 clamp，否则小程序最后一天会比系统多出两三天。
+ */
+function buildBookableDays(months) {
+  const now = new Date()
+  const base = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const end = addMonthsClamped(base, months)
   const out = []
-  const today = new Date()
-  for (let i = 0; i < n; i++) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i)
+  for (let d = base; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    const i = out.length
     out.push({
       date: ymd(d),
       week: i === 0 ? '今天' : (i === 1 ? '明天' : WEEK[d.getDay()]),
@@ -66,7 +82,7 @@ function money(v) {
 
 module.exports = {
   ymd: ymd,
-  buildDays: buildDays,
+  buildBookableDays: buildBookableDays,
   parseTime: parseTime,
   hoursUntil: hoursUntil,
   money: money

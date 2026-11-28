@@ -4,13 +4,49 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 8rpx 4rpx 16rpx;
+  margin: 12rpx 4rpx 18rpx;
 }
 
 .section-title {
-  font-size: 28rpx;
+  position: relative;
+  font-size: 29rpx;
   font-weight: 700;
   color: #123a63;
+  padding-left: 20rpx;
+}
+
+/* 小竖条作为分区标记 */
+.section-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6rpx;
+  bottom: 6rpx;
+  width: 6rpx;
+  border-radius: 6rpx;
+  background: linear-gradient(180deg, #2f7cc4, #0e9f8a);
+}
+
+/* 每张预约卡左侧一条竖向色标：待就诊是品牌渐变，历史记录转灰 */
+.appt {
+  position: relative;
+  overflow: hidden;
+  padding-left: 36rpx;
+}
+
+.appt::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 26rpx;
+  bottom: 26rpx;
+  width: 6rpx;
+  border-radius: 0 6rpx 6rpx 0;
+  background: linear-gradient(180deg, #2f7cc4, #0e9f8a);
+}
+
+.appt-past::before {
+  background: #d5dde8;
 }
 
 .appt-when {
@@ -20,19 +56,20 @@
 
 .appt-date {
   font-size: 30rpx;
-  font-weight: 700;
-  color: #1d2939;
+  font-weight: 650;
+  color: #1a2738;
 }
 
 .appt-time {
   margin-left: 14rpx;
-  font-size: 34rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: #123a63;
+  letter-spacing: 0.5rpx;
 }
 
 .appt-line {
-  margin-top: 8rpx;
+  margin-top: 9rpx;
   font-size: 25rpx;
   color: #344054;
 }
@@ -40,13 +77,44 @@
 .appt-actions {
   display: flex;
   align-items: center;
+  gap: 12rpx;
 }
 
 .btn-sm.danger {
-  color: #c0392b;
-  border-color: #f0bdb6;
+  color: #c0394b;
+  border-color: #f0cbd1;
+  background: #fffafa;
 }
 
 .appt-past {
-  opacity: 0.86;
+  opacity: 0.82;
+}
+
+/* 退出登录：放在列表最底部，弱化处理，避免误触 */
+.logout-wrap {
+  margin-top: 44rpx;
+  text-align: center;
+}
+
+.logout-btn {
+  display: inline-block;
+  padding: 16rpx 56rpx;
+  border: 1rpx solid #dce3ec;
+  border-radius: 100rpx;
+  font-size: 26rpx;
+  color: #7a8698;
+  background: #ffffff;
+  transition: all 0.18s ease;
+}
+
+.logout-btn:active {
+  background: #f5f8fc;
+  color: #c0394b;
+  border-color: #f0cbd1;
+}
+
+.logout-hint {
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  color: #98a2b3;
 }

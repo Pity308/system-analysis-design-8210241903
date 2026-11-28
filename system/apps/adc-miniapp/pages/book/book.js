@@ -24,13 +24,14 @@ Page({
     groups: [],
     loading: false,
     err: '',
+    errDetail: '',
 
     picked: null,
     submitting: false
   },
 
   onLoad: function () {
-    this.setData({ days: fmt.buildDays(CONFIG.DAYS_AHEAD) })
+    this.setData({ days: fmt.buildBookableDays(CONFIG.MAX_MONTHS_AHEAD) })
     this.loadReference()
   },
 
@@ -51,7 +52,7 @@ Page({
         that.query()
       }
     }).catch(function (e) {
-      that.setData({ loadingBind: false, err: e.message })
+      that.setData({ loadingBind: false, err: e.message, errDetail: e.detail || '' })
     })
   },
 
@@ -82,8 +83,15 @@ Page({
         that.query()
       }
     }).catch(function (e) {
-      that.setData({ err: e.message })
+      that.setData({ err: e.message, errDetail: e.detail || '' })
     })
+  },
+
+  /** 网络类错误的重试：清掉提示，重新走登录与参考数据 */
+  retry: function () {
+    this.setData({ err: '', errDetail: '', loadingBind: true })
+    this.loadReference()
+    this.onShow()
   },
 
   goBind: function () {
@@ -162,7 +170,7 @@ Page({
       })
       that.setData({ groups: groups, loading: false })
     }).catch(function (e) {
-      that.setData({ groups: [], loading: false, err: e.message })
+      that.setData({ groups: [], loading: false, err: e.message, errDetail: e.detail || '' })
     })
   },
 
@@ -226,7 +234,7 @@ Page({
         }
       })
     }).catch(function (e) {
-      that.setData({ submitting: false, err: e.message })
+      that.setData({ submitting: false, err: e.message, errDetail: e.detail || '' })
       // 扩展 2a：时段被别人抢走，立刻刷新可约列表
       if (e.status === 409) that.query()
     })

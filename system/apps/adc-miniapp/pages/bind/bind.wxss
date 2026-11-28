@@ -1,9 +1,11 @@
+/* 建档页：性别单选与提交按钮的收尾样式 */
+
 .radio-item {
   display: flex;
   align-items: center;
   margin-right: 48rpx;
   font-size: 28rpx;
-  color: #1d2939;
+  color: #1a2738;
 }
 
 .radio-item radio {
@@ -13,7 +15,7 @@
 button.btn {
   border: 0;
   padding: 0;
-  margin-top: 8rpx;
+  margin-top: 12rpx;
 }
 
 button.btn::after {

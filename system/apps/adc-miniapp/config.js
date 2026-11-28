@@ -42,11 +42,29 @@ function resolveBaseUrl() {
   }
 }
 
+/**
+ * 云开发环境 ID。
+ *
+ * 填上之后，小程序把请求交给云函数 adcApi 转发：云函数调用走微信自己的通道，
+ * **不校验 request 合法域名**，所以体验版不用点右上角「打开调试」也能正常联网。
+ * 留空则退回 wx.request 直连（只有开发者工具和真机调试能通）。
+ *
+ * 形如 'adc-1a2b3c4d'，在公众平台 开发 → 云开发 里能看到。
+ */
+const CLOUD_ENV = 'adc-d2gi9s6468a75d64a'
+
 module.exports = {
   BASE_URL: resolveBaseUrl(),
 
-  /** 连续预约天数：与后端 90 天上限相比，小程序只放最近两周，选起来不累。 */
-  DAYS_AHEAD: 14,
+  /** 云开发环境 ID；为空时走直连。 */
+  CLOUD_ENV: CLOUD_ENV,
+
+  /**
+   * 可预约窗口（月）：从今天起到「下个月同一天」，含首尾。
+   * 必须与后端 AppointmentService.MAX_MONTHS_AHEAD、Web 表单的 min/max 完全一致，
+   * 否则同一个号在小程序能约的日期，在系统里约不到（旧值 14 天就比系统少了一截）。
+   */
+  MAX_MONTHS_AHEAD: 1,
 
   /** 每个时段的分钟数，与 UC-02 规则 2 一致。 */
   SLOT_MINUTES: 30,

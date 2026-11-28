@@ -31,9 +31,10 @@
   },
   "compileType": "miniprogram",
   "libVersion": "3.5.5",
-  "appid": "wxf083cece54d9a509",
+  "appid": "wx99ed6b99097f132c",
   "projectname": "adc-miniapp",
   "condition": {},
   "simulatorPluginLibVersion": {},
-  "editorSetting": {}
+  "editorSetting": {},
+  "cloudfunctionRoot": "cloudfunctions/"
 }

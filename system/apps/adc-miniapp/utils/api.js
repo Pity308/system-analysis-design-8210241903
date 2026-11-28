@@ -1,16 +1,69 @@
 /**
  * 患者端接口封装。
  *
- * 三条约定，对应报告 6.12 的患者端鉴权约束：
+ * 四条约定，对应报告 6.12 的患者端鉴权约束：
  * 1) 票（token）只存在本地 storage，每个请求放 Authorization 头；
  * 2) 任何接口都不带 patientId —— 服务端用票里的 openid 换患者，前端无从冒充；
- * 3) 401 自动重新 wx.login 一次，不把“登录过期”这种噪音抛给患者看。
+ * 3) 401 自动重新 wx.login 一次，不把“登录过期”这种噪音抛给患者看；
+ * 4) 配了云开发环境就优先走云函数转发，否则直连后端。
+ *
+ * 为什么要有第 4 条：微信体验版只允许请求已备案的 HTTPS 域名，
+ * 本系统后端是明文 IP，直连会被拦（表现为「网络异常」）。
+ * 云函数调用经微信自有通道，不校验域名白名单，因此不需要打开调试，也不需要备案。
  */
-const { BASE_URL, SLOT_MINUTES } = require('../config.js')
+const { BASE_URL, SLOT_MINUTES, CLOUD_ENV } = require('../config.js')
 
 const TOKEN_KEY = 'adc_token'
+const CLOUD_FN = 'adcApi'
 
-function raw(path, method, data, token) {
+/** 配了环境 ID 且基础库支持时才走云函数 */
+function useCloud() {
+  return !!(CLOUD_ENV && wx.cloud)
+}
+
+function bizError(body, status) {
+  const err = new Error((body && body.message) || '请求失败（' + status + '）')
+  err.status = status
+  err.code = (body && body.code) || ''
+  return err
+}
+
+/** 通道一：云函数转发（体验版可用，不需要备案域名） */
+function viaCloud(path, method, data, token) {
+  return new Promise(function (resolve, reject) {
+    wx.cloud.callFunction({
+      name: CLOUD_FN,
+      data: { path: path, method: method, data: data || null, token: token || '' },
+      success: function (res) {
+        const r = (res && res.result) || {}
+        const status = r.status || 0
+        if (status >= 200 && status < 300) {
+          resolve(r.data)
+          return
+        }
+        if (!status) {
+          // 云函数自己抛了错（上游超时、路径被拒等）
+          const err = new Error((r.data && r.data.message) || '云函数执行失败，请稍后重试')
+          err.status = 0
+          err.detail = 'cloud · ' + JSON.stringify(r).slice(0, 180)
+          reject(err)
+          return
+        }
+        reject(bizError(r.data, status))
+      },
+      fail: function (e) {
+        const raw = (e && e.errMsg) || '未知错误'
+        const err = new Error('云函数调用失败，请稍后重试')
+        err.status = 0
+        err.detail = CLOUD_FN + ' · ' + raw
+        reject(err)
+      }
+    })
+  })
+}
+
+/** 通道二：wx.request 直连（开发者工具、真机调试可用；体验版需打开调试） */
+function viaHttp(path, method, data, token) {
   return new Promise(function (resolve, reject) {
     const header = { 'Content-Type': 'application/json' }
     if (token) header.Authorization = 'Bearer ' + token
@@ -25,20 +78,33 @@ function raw(path, method, data, token) {
           resolve(res.data)
           return
         }
-        const body = res.data || {}
-        const err = new Error(body.message || '请求失败（' + res.statusCode + '）')
-        err.status = res.statusCode
-        err.code = body.code || ''
-        reject(err)
+        reject(bizError(res.data, res.statusCode))
       },
       fail: function (e) {
-        const err = new Error('网络异常，请检查网络后重试')
+        // 把基础库的原始 errMsg 翻译成患者能看懂、且能自己动手解决的提示。
+        const rawStr = (e && e.errMsg) || '未知错误'
+        let hint = '网络异常，请稍后重试'
+        if (rawStr.indexOf('url not in domain list') >= 0) {
+          hint = '请求被微信拦截：请点右上角 ··· →「打开调试」，再重新进入'
+        } else if (rawStr.indexOf('timeout') >= 0) {
+          hint = '请求超时：手机网络较慢，请重试'
+        } else if (rawStr.indexOf('ERR_CONNECTION') >= 0 || rawStr.indexOf('-102') >= 0) {
+          hint = '连不上服务器，请检查手机网络'
+        } else if (rawStr.indexOf('ssl') >= 0 || rawStr.indexOf('TLS') >= 0 || rawStr.indexOf('certificate') >= 0) {
+          hint = 'HTTPS 证书校验未通过'
+        }
+        const err = new Error(hint)
         err.status = 0
-        err.raw = e && e.errMsg
+        err.raw = rawStr
+        err.detail = BASE_URL + ' · ' + rawStr
         reject(err)
       }
     })
   })
+}
+
+function raw(path, method, data, token) {
+  return useCloud() ? viaCloud(path, method, data, token) : viaHttp(path, method, data, token)
 }
 
 /** wx.login 换票。返回后端给的 { token, patient }。 */
@@ -85,6 +151,17 @@ function request(path, method, data, retried) {
 
 module.exports = {
   ensureLogin: ensureLogin,
+
+  /**
+   * 退出登录：只清本地的票，不动服务端档案。
+   *
+   * 后端目前没配 adc.wx.app-id/app-secret，走的是"开发模式"：openid 由 wx.login 的 code 派生。
+   * 所以退出后重新登录会得到新的 openid，等于换了一个微信身份，可以重新建档 —— 演示时正好
+   * 用来模拟不同患者。若以后配了真实 AppID/AppSecret，openid 会稳定绑定微信号，退出后再进仍是本人。
+   */
+  logout: function () {
+    wx.removeStorageSync(TOKEN_KEY)
+  },
 
   /** 当前档案；bound=false 表示还没绑定。 */
   me: function () {

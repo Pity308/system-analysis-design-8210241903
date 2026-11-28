@@ -1,10 +1,10 @@
 /* ADC 患者端全局样式：只放跨页复用的骨架与原子类，页面差异留在各自 wxss 里。 */
 
 page {
-  background: #f3f5f9;
-  color: #1d2939;
+  background: #f5f8fc;
+  color: #1a2738;
   font-size: 28rpx;
-  line-height: 1.55;
+  line-height: 1.58;
   font-family: -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -12,46 +12,94 @@ page {
   padding: 24rpx 24rpx 40rpx;
 }
 
-/* 顶部品牌条：与员工端同一套深蓝，患者一眼认得出是同一家 */
+/* 顶部品牌条：深蓝渐变 + 右侧柔光，与员工端同一套主色 */
 .brand {
-  background: linear-gradient(135deg, #123a63 0%, #1c4f83 100%);
-  border-radius: 24rpx;
-  padding: 32rpx 28rpx;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(118deg, #0b2340 0%, #123a63 58%, #1a5488 100%);
+  border-radius: 26rpx;
+  padding: 34rpx 30rpx;
   color: #ffffff;
   margin-bottom: 24rpx;
+  box-shadow: 0 12rpx 32rpx rgba(11, 35, 64, 0.18);
+}
+
+.brand::after {
+  content: "";
+  position: absolute;
+  width: 300rpx;
+  height: 300rpx;
+  right: -110rpx;
+  top: -150rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 0 0 44rpx rgba(255, 255, 255, 0.035), 0 0 0 88rpx rgba(255, 255, 255, 0.02);
+  pointer-events: none;
 }
 
 .brand-title {
+  position: relative;
+  z-index: 1;
   font-size: 40rpx;
   font-weight: 700;
   letter-spacing: 1rpx;
 }
 
+.brand-row {
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+.brand-logo {
+  width: 70rpx;
+  height: 70rpx;
+  margin-right: 18rpx;
+  flex: 0 0 auto;
+}
+
+.brand-text {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
 .brand-sub {
-  margin-top: 8rpx;
+  margin-top: 10rpx;
   font-size: 24rpx;
-  opacity: 0.82;
+  opacity: 0.78;
 }
 
 .card {
   background: #ffffff;
-  border-radius: 20rpx;
-  padding: 26rpx;
+  border-radius: 22rpx;
+  padding: 28rpx;
   margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 12rpx rgba(18, 58, 99, 0.06);
+  box-shadow: 0 2rpx 6rpx rgba(11, 35, 64, 0.03), 0 10rpx 28rpx rgba(11, 35, 64, 0.06);
+  border: 1rpx solid rgba(225, 232, 240, 0.9);
 }
 
 .card-title {
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 650;
   color: #123a63;
-  margin-bottom: 6rpx;
+  margin-bottom: 8rpx;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+/* 步骤序号做成小圆牌，视觉上把四步串起来 */
+.card-title::first-letter {
+  color: #1a5488;
 }
 
 .hint {
   font-size: 23rpx;
   color: #8b95a5;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .muted {
@@ -71,36 +119,38 @@ page {
 
 .divider {
   height: 1rpx;
-  background: #eceff4;
-  margin: 20rpx 0;
+  background: linear-gradient(90deg, transparent, #e4e9f0, transparent);
+  margin: 22rpx 0;
 }
 
 /* 表单 */
 .field {
-  margin-bottom: 22rpx;
+  margin-bottom: 24rpx;
 }
 
 .field-label {
   font-size: 25rpx;
   color: #475467;
   margin-bottom: 10rpx;
+  font-weight: 500;
 }
 
 .field-label .req {
-  color: #c0392b;
+  color: #c0394b;
   margin-left: 4rpx;
 }
 
 .input,
 .picker-box {
-  height: 84rpx;
-  line-height: 84rpx;
-  background: #f7f9fc;
-  border: 1rpx solid #e4e8ef;
-  border-radius: 12rpx;
-  padding: 0 20rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  background: #f8fafc;
+  border: 1rpx solid #e2e9f1;
+  border-radius: 14rpx;
+  padding: 0 22rpx;
   font-size: 28rpx;
-  color: #1d2939;
+  color: #1a2738;
+  transition: all 0.18s ease;
 }
 
 .picker-box.placeholder {
@@ -109,12 +159,13 @@ page {
 
 /* 按钮 */
 .btn {
-  height: 88rpx;
-  line-height: 88rpx;
+  height: 90rpx;
+  line-height: 90rpx;
   text-align: center;
-  border-radius: 14rpx;
+  border-radius: 16rpx;
   font-size: 30rpx;
   font-weight: 600;
+  letter-spacing: 0.5rpx;
 }
 
 /* 小程序里 button 本身是块级占满宽；显式写死，避免换端渲染时缩成一团 */
@@ -131,13 +182,15 @@ button.btn::after {
 }
 
 .btn-primary {
-  background: #123a63;
+  background: linear-gradient(120deg, #1a5488, #123a63);
   color: #ffffff;
+  box-shadow: 0 8rpx 20rpx rgba(18, 58, 99, 0.22);
 }
 
 .btn-primary[disabled] {
   background: #b9c3d1;
   color: #ffffff;
+  box-shadow: none;
 }
 
 .btn-ghost {
@@ -147,41 +200,65 @@ button.btn::after {
 }
 
 .btn-sm {
-  height: 60rpx;
-  line-height: 60rpx;
-  padding: 0 26rpx;
+  height: 62rpx;
+  line-height: 62rpx;
+  padding: 0 28rpx;
   font-size: 25rpx;
-  border-radius: 10rpx;
+  border-radius: 11rpx;
   font-weight: 500;
 }
 
 /* 标签 */
 .tag {
   display: inline-block;
-  padding: 4rpx 16rpx;
-  border-radius: 8rpx;
+  padding: 5rpx 18rpx;
+  border-radius: 999rpx;
   font-size: 22rpx;
   line-height: 1.5;
+  font-weight: 500;
 }
 
 .tag-amber { background: #fff4e2; color: #b26a00; }
 .tag-green { background: #e7f6ef; color: #0f7a5a; }
 .tag-gray  { background: #f0f2f5; color: #667085; }
-.tag-red   { background: #fdecea; color: #c0392b; }
+.tag-red   { background: #fdecea; color: #c0394b; }
 
 /* 状态提示 */
 .notice {
-  border-radius: 14rpx;
-  padding: 20rpx 22rpx;
+  border-radius: 16rpx;
+  padding: 22rpx 24rpx;
   font-size: 25rpx;
   margin-bottom: 20rpx;
-  line-height: 1.55;
+  line-height: 1.58;
 }
 
 .notice-error {
-  background: #fdecea;
+  background: #fdf0f2;
   color: #a5342a;
   border: 1rpx solid #f5c6c0;
+}
+
+/* 错误态的诊断行：把原始 errMsg 摊开，方便现场判断是被拦了域名还是真没网 */
+.err-main {
+  font-weight: 600;
+}
+
+.err-detail {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  color: #b5685f;
+  word-break: break-all;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.err-retry {
+  margin-top: 14rpx;
+  display: inline-block;
+  padding: 8rpx 26rpx;
+  border: 1rpx solid #d9a49d;
+  border-radius: 100rpx;
+  font-size: 23rpx;
+  color: #a5342a;
 }
 
 .notice-warn {
@@ -191,7 +268,7 @@ button.btn::after {
 }
 
 .notice-info {
-  background: #eef4fb;
+  background: #eef6fe;
   color: #1c4f83;
   border: 1rpx solid #cfe0f2;
 }
@@ -201,6 +278,54 @@ button.btn::after {
   color: #98a2b3;
   font-size: 26rpx;
   padding: 60rpx 0;
+}
+
+/* 空态：牙齿线稿 + 一句为什么空 + 一句下一步做什么 */
+.empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 46rpx 24rpx 40rpx;
+}
+
+.empty-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 0 28rpx;
+}
+
+.empty-art {
+  width: 150rpx;
+  height: 150rpx;
+  opacity: 0.92;
+}
+
+.empty-art.sm {
+  width: 118rpx;
+  height: 118rpx;
+}
+
+.empty-title {
+  margin-top: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #475467;
+}
+
+.empty-sub {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: #98a2b3;
+  text-align: center;
+  line-height: 1.6;
+  max-width: 480rpx;
+}
+
+.empty-act {
+  margin-top: 22rpx;
+  display: inline-block;
+  padding: 0 34rpx;
 }
 
 .loading {
@@ -216,13 +341,14 @@ button.btn::after {
   left: 0;
   right: 0;
   bottom: 0;
-  background: #ffffff;
-  border-top: 1rpx solid #eceff4;
-  padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
-  box-shadow: 0 -4rpx 16rpx rgba(18, 58, 99, 0.06);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12rpx);
+  border-top: 1rpx solid #e4e9f0;
+  padding: 20rpx 24rpx calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -6rpx 24rpx rgba(11, 35, 64, 0.09);
   z-index: 20;
 }
 
 .footer-space {
-  height: 180rpx;
+  height: 190rpx;
 }

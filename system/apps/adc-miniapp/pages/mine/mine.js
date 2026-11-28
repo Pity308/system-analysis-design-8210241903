@@ -137,5 +137,23 @@ Page({
 
   goBind: function () {
     wx.navigateTo({ url: '/pages/bind/bind' })
+  },
+
+  /** 退出登录：清票并重新登录，演示时可用来换一位患者 */
+  logout: function () {
+    const that = this
+    wx.showModal({
+      title: '退出登录',
+      content: '退出后需要重新填写就诊档案。演示模式下会以新的微信身份进入，可用来模拟不同的患者。',
+      confirmText: '退出',
+      confirmColor: '#c0392b',
+      success: function (r) {
+        if (!r.confirm) return
+        api.logout()
+        app.resetLogin()
+        that.setData({ bound: false, patient: null, upcoming: [], history: [], loading: true })
+        wx.reLaunch({ url: '/pages/book/book' })
+      }
+    })
   }
 })
