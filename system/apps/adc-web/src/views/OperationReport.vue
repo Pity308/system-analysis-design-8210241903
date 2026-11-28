@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api, ApiError, type AuditLogRow, type Clinic } from '../api'
+import EmptyState from '../components/EmptyState.vue'
 
 interface Row {
   clinicId: number
@@ -189,7 +190,11 @@ function roleLabel(r: string) {
       按诊所对比
       <span class="hint">待就诊的预约尚未发生，不进分母</span>
     </div>
-    <div v-if="!rows.length && !loading" class="empty">该时段没有预约记录</div>
+    <EmptyState
+      v-if="!rows.length && !loading"
+      title="该时段没有预约记录"
+      sub="换一个时间区间或诊所再看；报表只统计已受理的预约，草稿不会计入。"
+    />
     <table v-else class="data">
       <thead>
         <tr>
@@ -217,7 +222,11 @@ function roleLabel(r: string) {
       按预约渠道拆分
       <span class="hint">电话 / 到店 / 小程序 —— 用于判断自助预约是否改变了取消率</span>
     </div>
-    <div v-if="!channels.length" class="empty">暂无数据</div>
+    <EmptyState
+      v-if="!channels.length"
+      title="暂无渠道数据"
+      sub="渠道分布来自预约单上的「预约渠道」字段，先受理几笔预约就会有数据。"
+    />
     <table v-else class="data">
       <thead><tr><th>渠道</th><th>预约总数</th><th>未到诊</th><th>已取消</th><th>取消率</th></tr></thead>
       <tbody>
@@ -255,7 +264,11 @@ function roleLabel(r: string) {
     </div>
 
     <div v-if="auditErr" class="notice error">{{ auditErr }}</div>
-    <div v-else-if="!auditRows.length && !auditLoading" class="empty">该类型下还没有操作记录</div>
+    <EmptyState
+      v-else-if="!auditRows.length && !auditLoading"
+      title="该类型下还没有操作记录"
+      sub="审计日志记录所有写操作（预约、结算、资质变更等），用于事后追溯，不提供修改入口。"
+    />
     <table v-else class="data">
       <thead>
         <tr>
@@ -283,5 +296,27 @@ function roleLabel(r: string) {
         </tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">报表口径<span class="hint">三个区块各自的数据来源</span></div>
+      <ul class="tips">
+        <li><b>按诊所</b>：统计区间内该门店的全部预约，取消率 =（未到诊 + 已取消）/ 总数。</li>
+        <li><b>按渠道</b>：取预约单上的「预约渠道」，用来比较电话、到店、小程序三条来源的质量。</li>
+        <li><b>审计日志</b>：记录所有写操作，只读、不可编辑，用于事后追溯责任。</li>
+        <li><b>时间边界</b>：区间按就诊日期闭区间统计，含起止两天。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">看报表的顺序</div>
+      <ul class="tips">
+        <li>先看<b>总量与取消率</b>，判断这个区间有没有异常。</li>
+        <li>再看<b>渠道分布</b>，小程序占比高说明患者更愿意自助预约。</li>
+        <li>最后翻<b>审计日志</b>，把异常数字对应到具体操作。</li>
+        <li>报表只读，改数据必须回到业务窗体，避免账实不一致。</li>
+      </ul>
+    </div>
   </div>
 </template>

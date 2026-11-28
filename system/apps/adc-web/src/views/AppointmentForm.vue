@@ -25,9 +25,25 @@ const err = ref('')
 const ok = ref<any>(null)
 const warnings = ref<string[]>([])
 
-function today() {
-  const d = new Date()
+function ymd(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function today() {
+  return ymd(new Date())
+}
+
+/**
+ * 后端 requireBookableDate 的上限：当天 plusMonths(1)。
+ * 必须和小程序 buildBookableDays 用同一套月末 clamp 规则，
+ * 否则 1/31 这天系统会算到 2/28，而 JS 直接加月会溢出到 3/3。
+ */
+function maxDate() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = now.getMonth() + 1
+  const last = new Date(y, m + 1, 0).getDate()
+  return ymd(new Date(y, m, Math.min(now.getDate(), last)))
 }
 
 onMounted(async () => {
@@ -37,6 +53,11 @@ onMounted(async () => {
     clinicId.value = clinics.value[0]?.clinicId ?? 1
   }
 })
+
+/** 当前选中的诊所：右栏摘要和左栏小档案都用它，避免模板里重复 find */
+const currentClinic = computed(
+  () => clinics.value.find((c) => c.clinicId === clinicId.value) || null,
+)
 
 const requiredQuals = computed(() => {
   const s = new Set<number>()
@@ -82,6 +103,10 @@ async function querySlots() {
   picked.value = null
   if (!date.value) {
     err.value = '请选择就诊日期'
+    return
+  }
+  if (date.value < today() || date.value > maxDate()) {
+    err.value = `就诊日期需在 ${today()} 至 ${maxDate()} 之间（当天起一个月内），与小程序一致`
     return
   }
   loadingSlots.value = true
@@ -226,7 +251,7 @@ watch([clinicId, date, minutes], () => {
           </div>
           <div class="field">
             <label>就诊日期</label>
-            <input v-model="date" type="date" />
+            <input v-model="date" type="date" :min="today()" :max="maxDate()" />
           </div>
           <div class="field">
             <label>预计时长</label>
@@ -286,6 +311,40 @@ watch([clinicId, date, minutes], () => {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+      <!-- 左栏底部：诊所小档案 + 就诊须知，把这一列的空档填满，也让前台少切页面 -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">接诊诊所</div>
+          <div v-if="currentClinic" class="clinic-facts">
+            <div><span class="k">名称</span><span class="v">{{ currentClinic.clinicName }}</span></div>
+            <div>
+              <span class="k">地址</span>
+              <span class="v">{{ currentClinic.city ? currentClinic.city + ' · ' : '' }}{{ currentClinic.address || '—' }}</span>
+            </div>
+            <div><span class="k">电话</span><span class="v mono">{{ currentClinic.phone || '—' }}</span></div>
+            <div>
+              <span class="k">椅位</span>
+              <span class="v">
+                {{ currentClinic.chairCount ? currentClinic.chairCount + ' 台' : '—' }}
+                <span class="tag" :class="currentClinic.status === '营业' ? 'green' : 'gray'" style="margin-left: 6px">
+                  {{ currentClinic.status }}
+                </span>
+              </span>
+            </div>
+          </div>
+          <div v-else class="muted">暂未选择诊所</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">就诊须知</div>
+          <ul class="tips">
+            <li>请<b>提前 10 分钟到店</b>，携带身份证件；未成年患者需监护人陪同。</li>
+            <li>取消需在就诊前 <b>24 小时</b>以上；不足 24 小时请直接致电诊所。</li>
+            <li>时段按<b>牙医资质与排班</b>筛出，改动治疗项目后需要重新查询。</li>
+            <li>本系统<b>不支持在线支付</b>，费用在收费台按实际治疗项目结算。</li>
+          </ul>
         </div>
       </div>
     </div>

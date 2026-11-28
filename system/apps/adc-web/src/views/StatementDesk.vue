@@ -8,6 +8,7 @@ import {
   type Statement,
   type Visit,
 } from '../api'
+import EmptyState from '../components/EmptyState.vue'
 import { session } from '../stores/session'
 
 const clinics = ref<Clinic[]>([])
@@ -145,7 +146,11 @@ function statusTag(s: string) {
         </div>
 
         <div v-if="loading" class="loading">加载中…</div>
-        <div v-else-if="!visits.length" class="empty">当日没有就诊记录</div>
+        <EmptyState
+          v-else-if="!visits.length"
+          title="当日还没有就诊记录"
+          sub="患者到店并在「到诊登记」标记到诊后，这里才会出现可开单的就诊；点一行即可生成结算单。"
+        />
         <table v-else class="data">
           <thead>
             <tr><th>就诊</th><th>患者</th><th>牙医</th><th>治疗行</th><th>状态</th><th>结算单</th></tr>

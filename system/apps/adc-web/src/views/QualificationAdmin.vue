@@ -9,6 +9,7 @@ import {
   type DentistQualification,
   type QualificationOption,
 } from '../api'
+import EmptyState from '../components/EmptyState.vue'
 
 /**
  * UC-06 维护牙医资质档案。
@@ -288,7 +289,11 @@ const clinicsOfDentist = computed(() => {
             </tr>
           </tbody>
         </table>
-        <div v-else class="empty">尚未授予任何资质 —— 无资质的牙医不能接诊需要资质的治疗项目。</div>
+        <EmptyState
+          v-else
+          title="尚未授予任何资质"
+          sub="无资质的牙医不能接诊需要资质的治疗项目：先在左侧选一位牙医，再从上方资质清单里勾选并填写取得日期。"
+        />
 
         <div class="divider"></div>
         <div class="row">
@@ -340,7 +345,11 @@ const clinicsOfDentist = computed(() => {
             </tr>
           </tbody>
         </table>
-        <div v-else class="empty">尚未登记执业点 —— 没有执业点的牙医不会出现在可约时段里。</div>
+        <EmptyState
+          v-else
+          title="尚未登记执业点"
+          sub="没有执业点的牙医不会出现在可约时段里：先在左侧选一位牙医，再指定他/她在哪几家门店出诊。"
+        />
 
         <div class="divider"></div>
         <div class="row">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api, ApiError } from '../api'
+import ToothIcon from '../components/ToothIcon.vue'
 
 interface Row {
   employeeId: number
@@ -101,7 +102,7 @@ function money(v: number) {
 
     <div class="divider"></div>
 
-    <div class="grid-3">
+    <div class="grid-4">
       <div class="kpi">
         <span class="label">季度收入合计</span>
         <span class="value">{{ money(totals.revenue) }}</span>
@@ -117,6 +118,11 @@ function money(v: number) {
         <span class="value" style="color: var(--adc-green)">{{ money(totals.incentive) }}</span>
         <span class="foot">按净利润 10% 计算</span>
       </div>
+      <div class="kpi">
+        <span class="label">就诊人次</span>
+        <span class="value">{{ totals.visits }}</span>
+        <span class="foot">本期已完成的到诊记录</span>
+      </div>
     </div>
   </div>
 
@@ -125,7 +131,14 @@ function money(v: number) {
       按牙医汇总
       <span class="hint">牙医不专属某一家诊所，故按人汇总、列出其执业点</span>
     </div>
-    <div v-if="!rows.length && !loading" class="empty">该季度没有已完成的就诊记录</div>
+    <div v-if="!rows.length && !loading" class="empty-tooth">
+      <ToothIcon :size="54" class="et-icon" />
+      <div class="et-title">该季度还没有已完成的就诊记录</div>
+      <div class="et-sub">
+        在前台走完「到诊登记 → 记录治疗 → 收费结算」后，这里会按牙医汇总收入、
+        成本与激励金额；换一个季度或年份也能看历史。
+      </div>
+    </div>
     <table v-else class="data">
       <thead>
         <tr>
@@ -151,6 +164,38 @@ function money(v: number) {
     <div class="notice warn" style="margin-top: 12px; font-size: 12.5px">
       口径说明：收入与治疗项次来自本系统治疗行；材料成本与运营费用需财务按季度导入，
       尚未接入前按 0 计，因此“净利润”“激励金额”目前只作试算参考，不能作为实际发放依据。
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">报表口径<span class="hint">四个指标各自的来源</span></div>
+      <ul class="tips">
+        <li><b>收入</b>：按治疗行小计累加，单价取治疗时的价目快照，后续调价不影响历史报表。</li>
+        <li><b>材料成本 / 运营费用</b>：由财务按季度导入；未导入时按 0 计，所以净利润目前只是试算。</li>
+        <li><b>激励基金</b>：净利润的 10%，仅作参考，不能直接作为实际发放依据。</li>
+        <li><b>按人汇总</b>：牙医可在多家诊所执业，因此按人合并计算，并在表中列出执业点。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">本期概览</div>
+      <div class="clinic-facts">
+        <div><span class="k">周期</span><span class="v">{{ year }} 年 Q{{ quarter }}</span></div>
+        <div><span class="k">牙医</span><span class="v">{{ rows.length }} 人</span></div>
+        <div><span class="k">人次</span><span class="v">{{ totals.visits }} 人次</span></div>
+        <div>
+          <span class="k">状态</span>
+          <span class="v">
+            <span class="tag" :class="rows.length ? 'green' : 'gray'">
+              {{ rows.length ? '已结出' : '待累积数据' }}
+            </span>
+          </span>
+        </div>
+      </div>
+      <p class="muted" style="margin: 10px 0 0">
+        报表只读，不提供任何写入入口；修改只能在业务窗体里发生，保证账实一致。
+      </p>
     </div>
   </div>
 </template>

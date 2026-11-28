@@ -8,6 +8,8 @@ import {
   type TreatmentItem,
   type Visit,
 } from '../api'
+import EmptyState from '../components/EmptyState.vue'
+import ToothChart from '../components/ToothChart.vue'
 import { session } from '../stores/session'
 
 const items = ref<TreatmentItem[]>([])
@@ -186,7 +188,11 @@ function pickTooth(code: string) {
       <template v-if="!visit">
         <div class="card">
           <div class="card-title">今日待就诊<span class="hint">点一条即开就诊（来自预约，患者/诊所自动带出）</span></div>
-          <div v-if="!pendingAppointments.length" class="empty">今天没有待就诊的预约</div>
+          <EmptyState
+            v-if="!pendingAppointments.length"
+            title="今天没有待就诊的预约"
+            sub="前台在「到诊登记」把患者标记为已到诊后，这条预约就会出现在这里，点一条即可开始记录治疗。"
+          />
           <table v-else class="data">
             <thead><tr><th>时间</th><th>患者</th><th>电话</th><th>渠道</th></tr></thead>
             <tbody>
@@ -224,6 +230,16 @@ function pickTooth(code: string) {
               </tbody>
             </table>
           </div>
+        </div>
+
+        <!-- 开诊前左栏的收尾：牙位图既是牙科元素，也是录入治疗时的对照表 -->
+        <div class="card">
+          <div class="card-title">牙位记录参考<span class="hint">FDI 标记法 · 恒牙 11–48</span></div>
+          <ToothChart />
+          <p class="muted" style="margin: 10px 0 0">
+            录入治疗时按 FDI 编号逐颗勾选：恒牙用 11–48，乳牙用 51–85。
+            左右对称的编号第二位相同（如 16 与 26），方便快速核对。
+          </p>
         </div>
       </template>
 

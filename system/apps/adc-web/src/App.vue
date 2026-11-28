@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Dentist } from './api'
+import ToothChart from './components/ToothChart.vue'
+import ToothIcon from './components/ToothIcon.vue'
 import { session, signOut, workspacesOf } from './stores/session'
 
 const route = useRoute()
@@ -100,7 +102,9 @@ function switchDentist(id: number) {
   <div v-else class="shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">ADC</div>
+        <div class="brand-mark" title="ADC 安德鲁牙科连锁">
+          <ToothIcon :size="22" tone="solid" />
+        </div>
         <div class="brand-text">
           <b>安德鲁牙科连锁</b>
           <span>ANDREW DENTAL CHAIN</span>
@@ -155,6 +159,14 @@ function switchDentist(id: number) {
         <span class="nav-icon">{{ n.icon }}</span>
         <span>{{ n.title }}</span>
         <span class="muted" style="margin-left: auto; font-size: 10.5px">{{ n.hint }}</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 牙位图：纯装饰，但让侧栏底部不再是空白 -->
+      <div class="side-tooth">
+        <ToothChart />
+        <div class="side-tooth-cap">FDI 牙位标记法 · 全口 32 颗恒牙</div>
       </div>
 
       <div class="divider"></div>

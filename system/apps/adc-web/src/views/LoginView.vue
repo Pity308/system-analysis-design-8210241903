@@ -3,6 +3,8 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError, type StaffProfile } from '../api'
 import { auth } from '../api/http'
+import ToothChart from '../components/ToothChart.vue'
+import ToothIcon from '../components/ToothIcon.vue'
 import { applyProfile } from '../stores/session'
 
 const router = useRouter()
@@ -73,7 +75,7 @@ async function submit() {
 <template>
   <div class="login-wrap">
     <section class="login-left">
-      <div class="mark">ADC</div>
+      <div class="mark"><ToothIcon :size="32" tone="solid" /></div>
       <h1>安德鲁牙科连锁</h1>
       <p class="sub">ANDREW DENTAL CHAIN · 信息管理系统</p>
 
@@ -82,6 +84,11 @@ async function submit() {
         <li><b>牙医工作台</b>只看得到自己的当日就诊与治疗记录</li>
         <li><b>总部管理台</b>资质、诊所、季度业绩与经营报表</li>
       </ul>
+
+      <div class="tooth-band">
+        <ToothChart tone="dark" />
+        <p>FDI 牙位标记法 · 11–48 覆盖全口 32 颗恒牙</p>
+      </div>
 
       <p class="foot">系统分析与设计 · 课程设计实现</p>
     </section>
@@ -147,24 +154,49 @@ async function submit() {
 }
 
 .login-left {
-  background: linear-gradient(150deg, #10233f 0%, #16365c 55%, #1d4b7f 100%);
+  background:
+    radial-gradient(620px 420px at 18% 8%, rgba(74, 164, 230, 0.26), transparent 64%),
+    radial-gradient(520px 420px at 92% 88%, rgba(14, 159, 138, 0.20), transparent 62%),
+    linear-gradient(150deg, #0b2340 0%, #123a63 52%, #1a5488 100%);
   color: #fff;
   padding: 64px 56px;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 右上角两圈极淡的同心圆，给纯色背景一点呼吸感 */
+.login-left::before {
+  content: "";
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  right: -130px;
+  top: -110px;
+  box-shadow: 0 0 0 58px rgba(255, 255, 255, 0.022), 0 0 0 116px rgba(255, 255, 255, 0.016);
+}
+
+.login-left > * {
+  position: relative;
+  z-index: 1;
 }
 
 .mark {
-  width: 64px;
-  height: 64px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.07));
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
   font-weight: 700;
   letter-spacing: 1px;
   margin-bottom: 28px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .login-left h1 {
@@ -202,8 +234,26 @@ async function submit() {
   margin-bottom: 2px;
 }
 
+/* 左侧中下部的牙位图：让深色区不再是三行文字加一片空 */
+.tooth-band {
+  margin-top: 38px;
+  padding: 16px 18px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  max-width: 420px;
+}
+
+.tooth-band p {
+  margin: 11px 0 0;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.52);
+  letter-spacing: 0.3px;
+}
+
 .foot {
   margin-top: auto;
+  padding-top: 28px;
   color: rgba(255, 255, 255, 0.45);
   font-size: 12px;
 }
@@ -216,16 +266,30 @@ async function submit() {
 
 .form-card {
   width: 100%;
-  max-width: 392px;
+  max-width: 404px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 30px 30px 24px;
-  box-shadow: var(--shadow);
+  border-radius: 18px;
+  padding: 34px 32px 26px;
+  box-shadow: var(--shadow-pop);
+  position: relative;
+}
+
+/* 卡片顶部一条品牌渐变，与系统顶栏呼应 */
+.form-card::before {
+  content: "";
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--adc-blue-700), var(--adc-teal));
 }
 
 .form-card h2 {
-  font-size: 20px;
+  font-size: 22px;
+  letter-spacing: 0.3px;
 }
 
 .tip {
@@ -263,37 +327,54 @@ form label {
 
 form input {
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
+  height: 43px;
+  padding: 0 13px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 9px;
   background: #fbfcfe;
   font-size: 13.5px;
   color: var(--ink);
   outline: none;
+  transition: all 0.18s var(--ease);
+}
+
+form input:hover {
+  border-color: #c5d4e5;
 }
 
 form input:focus {
   border-color: var(--adc-blue-500);
   background: #fff;
+  box-shadow: 0 0 0 4px rgba(47, 124, 196, 0.12);
 }
 
 .submit {
   width: 100%;
-  height: 42px;
-  margin-top: 20px;
+  height: 44px;
+  margin-top: 22px;
   border: 0;
-  border-radius: 8px;
-  background: var(--adc-blue-800);
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--adc-blue-700), var(--adc-blue-800));
   color: #fff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: 0.5px;
   cursor: pointer;
+  box-shadow: 0 5px 16px rgba(18, 58, 99, 0.26);
+  transition: all 0.2s var(--ease);
+}
+
+.submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(18, 58, 99, 0.32);
+  background: linear-gradient(135deg, var(--adc-blue-500), var(--adc-blue-700));
 }
 
 .submit:disabled {
   background: #9fb0c6;
+  box-shadow: none;
   cursor: default;
+  transform: none;
 }
 
 .demo {
@@ -313,15 +394,19 @@ form input:focus {
   grid-template-columns: 96px 74px 1fr;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 8px 9px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 12px;
   color: var(--ink-2);
+  border: 1px solid transparent;
+  transition: all 0.18s var(--ease);
 }
 
 .demo-row:hover {
   background: var(--adc-blue-100);
+  border-color: #cfe1f4;
+  transform: translateX(2px);
 }
 
 .demo-row code {

@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api, ApiError, type Allergen, type Patient } from '../api'
 import { http } from '../api/http'
+import EmptyState from '../components/EmptyState.vue'
 
 /** 过敏症逐项登记：报告 6.13 明确“不得只填‘有’”，所以这里只允许从字典里挑。 */
 interface AllergyRow {
@@ -146,9 +147,11 @@ function severityTag(s: string) {
         </div>
 
         <div v-if="searched" style="margin-top: 12px">
-          <div v-if="!found.length" class="empty">
-            该号码下没有档案 —— 请在右侧新建，或核对号码后重试。
-          </div>
+          <EmptyState
+            v-if="!found.length"
+            title="该号码下没有档案"
+            sub="请在右侧新建，或核对号码后重试；同号多档的情况会被查重规则拦下。"
+          />
           <table v-else class="data">
             <thead>
               <tr>
@@ -210,6 +213,17 @@ function severityTag(s: string) {
           {{ current.emergencyContactPhone ? '· ' + current.emergencyContactPhone : '' }}
           <span style="margin-left: 12px">地址：{{ current.address || '未填' }}</span>
         </div>
+      </div>
+
+      <!-- 左栏底部：把 UC-01 的硬规则摊在这里，前台不用翻文档 -->
+      <div class="card">
+        <div class="card-title">建档要点<span class="hint">UC-01 的四条硬规则</span></div>
+        <ul class="tips">
+          <li><b>先查后建</b>：按手机号查重，命中就复用原档案，不新建第二份。</li>
+          <li><b>过敏症逐项登记</b>：必须选具体过敏源与严重程度，不允许只填「有」。</li>
+          <li><b>未成年自动标记</b>：出生日期不满 18 岁会打标，就诊需监护人陪同。</li>
+          <li><b>档案全连锁共享</b>：换门店不用重建，历史就诊与过敏清单跟着人走。</li>
+        </ul>
       </div>
     </div>
 

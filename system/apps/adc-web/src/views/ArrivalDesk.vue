@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api, ApiError, type Appointment, type Clinic } from '../api'
+import EmptyState from '../components/EmptyState.vue'
 import { session } from '../stores/session'
 
 const clinics = ref<Clinic[]>([])
@@ -156,7 +157,11 @@ async function sweep() {
     </div>
 
     <div v-if="loading" class="loading">加载中…</div>
-    <div v-else-if="!rows.length" class="empty">当日该诊所没有预约</div>
+    <EmptyState
+      v-else-if="!rows.length"
+      title="当日该诊所还没有预约"
+      sub="在「预约登记」受理后，这里会按时间顺序列出待就诊名单；到店的患者点一行即可标记到诊。"
+    />
     <table v-else class="data">
       <thead>
         <tr>
@@ -201,5 +206,27 @@ async function sweep() {
         </tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">取消率怎么算<span class="hint">分子里为什么有“未到诊”</span></div>
+      <ul class="tips">
+        <li><b>分母</b>：当日全部预约，含待就诊、已就诊、未到诊、已取消。</li>
+        <li><b>分子</b>：未到诊 + 已取消 —— 已就诊只进分母，不算负面。</li>
+        <li><b>未到诊</b>：超过时段仍未标记到诊，由上方「批量判定」或每日 00:05 定时补判。</li>
+        <li><b>留痕</b>：每次状态变更都写审计日志，能查到谁在什么时候改的。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">到诊台怎么用</div>
+      <ul class="tips">
+        <li>患者报手机号或单号，在列表里找到对应行。</li>
+        <li>点「已就诊」后生成就诊记录，随后牙医在「到诊与治疗」里录入项目。</li>
+        <li>需要取消时点「取消」，必须填原因；取消记录不可删。</li>
+        <li>已过时点的预约不能取消，只能判定为未到诊。</li>
+      </ul>
+    </div>
   </div>
 </template>
