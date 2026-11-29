@@ -28,12 +28,15 @@ withDefaults(defineProps<{ tone?: 'light' | 'dark' }>(), { tone: 'light' })
   display: grid;
   gap: 5px;
   /* 宽卡片里也不会把 16 颗牙拉成胶囊，超过这个宽度就停住 */
+  width: 100%;
   max-width: 400px;
 }
 
 .tooth-row {
   display: grid;
-  grid-template-columns: repeat(16, 1fr);
+  /* 必须 minmax(0,1fr)：裸 1fr 的下限是 min-content，16 列会把整排撑出容器，
+     在登录页那条 420px 的带子里会溢到边框外面去 */
+  grid-template-columns: repeat(16, minmax(0, 1fr));
   gap: 3px;
 }
 
@@ -43,6 +46,7 @@ withDefaults(defineProps<{ tone?: 'light' | 'dark' }>(), { tone: 'light' })
  */
 .tooth-row i {
   display: block;
+  min-width: 0;
   aspect-ratio: 1 / 1.28;
   border-radius: 44% 44% 26% 26% / 34% 34% 20% 20%;
   background: #eaf1f9;
