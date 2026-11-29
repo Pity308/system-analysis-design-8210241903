@@ -74,13 +74,15 @@ def main():
     ap.add_argument("--max", type=int, default=5)
     ap.add_argument("--dry-run", action="store_true", help="只打印计划，不写数据")
     ap.add_argument("--seed", type=int, default=None, help="固定随机种子，便于复现")
+    ap.add_argument("--patient-ids", default=None,
+                    help="复用已有档案下单，不再新建患者。格式 15-97 或 15,16,18")
     args = ap.parse_args()
     base = args.base.rstrip("/")
     if args.seed is not None:
         random.seed(args.seed)
 
     st, login = call(base, "POST", "/api/auth/login", {"username": USER, "password": PWD})
-    if st != 200 or not isinstance(login, dict) or "token" not in login:
+    if st not in (200, 201) or not isinstance(login, dict) or "token" not in login:
         sys.exit(f"登录失败 {st}: {login}\n"
                  "如果返回 403 且内容像网页，说明被 WAF 拦了——把 --base 换成服务器上的 http://127.0.0.1:8080")
     token = login["token"]
@@ -111,7 +113,22 @@ def main():
     skipped = []
     per_day = []
 
+    # 复用模式：直接拿已有 patientId 下单，不用再建档
+    id_pool = []
+    if args.patient_ids:
+        for part in args.patient_ids.split(","):
+            part = part.strip()
+            if "-" in part:
+                a, b = part.split("-")
+                id_pool.extend(range(int(a), int(b) + 1))
+            elif part:
+                id_pool.append(int(part))
+        random.shuffle(id_pool)
+        print(f"复用模式：{len(id_pool)} 个已有档案（{'%d~%d' % (min(id_pool), max(id_pool))}），不再新建患者\n")
+
     def new_person():
+        if id_pool:
+            return {"patientId": id_pool.pop(), "fullName": "", "existing": True}
         for _ in range(200):
             gender = random.choice(["男", "女"])
             name = random.choice(SURNAMES) + random.choice(GIVEN_M if gender == "男" else GIVEN_F)
@@ -137,12 +154,34 @@ def main():
         for i in item_ids:
             q += f"&treatmentItemIds={i}"
         st, slots = call(base, "GET", q, token=token)
-        if st != 200:
+        if st not in (200, 201):
             return []
         return slots or []
 
-    for day in days:
-        want = random.randint(args.min, args.max)
+    # 复用模式下档案数是固定的：先按 1~5 随机出一组每日人数，再增减到正好用完，
+    # 这样既保留随机波动，又不会前半段吃光、月底几天断档
+    day_counts = None
+    if id_pool:
+        day_counts = [random.randint(args.min, args.max) for _ in days]
+        total = sum(day_counts)
+        while total != len(id_pool):
+            if total > len(id_pool):
+                cand = [i for i, v in enumerate(day_counts) if v > args.min]
+                if not cand:
+                    break
+                i = random.choice(cand)
+                day_counts[i] -= 1
+                total -= 1
+            else:
+                cand = [i for i, v in enumerate(day_counts) if v < args.max]
+                if not cand:
+                    break
+                i = random.choice(cand)
+                day_counts[i] += 1
+                total += 1
+
+    for idx, day in enumerate(days):
+        want = day_counts[idx] if day_counts else random.randint(args.min, args.max)
         made = 0
         plans = []
         for _ in range(want):
@@ -198,16 +237,21 @@ def main():
             slot = random.choice(pool)
 
             p = plan["person"]
-            body = {"fullName": p["fullName"], "phone": p["phone"], "gender": p["gender"],
-                    "birthDate": p["birthDate"], "email": None, "address": None,
-                    "emergencyContactName": None, "emergencyContactPhone": None,
-                    "note": "演示预约数据", "allowDuplicate": False, "allergies": []}
-            st, res = call(base, "POST", "/api/patients", body, token)
-            if st != 200:
-                skipped.append((day, p["fullName"], f"建档 {st} {res}"))
-                continue
-            pid = res["patientId"]
-            patient_total += 1
+            if p.get("existing"):
+                pid = p["patientId"]
+                p["fullName"] = f"#{pid}"
+            else:
+                body = {"fullName": p["fullName"], "phone": p["phone"], "gender": p["gender"],
+                        "birthDate": p["birthDate"], "email": None, "address": None,
+                        "emergencyContactName": None, "emergencyContactPhone": None,
+                        "note": "演示预约数据", "allowDuplicate": False, "allergies": []}
+                st, res = call(base, "POST", "/api/patients", body, token)
+                # 建档成功码是 201 Created，别只认 200
+                if st not in (200, 201):
+                    skipped.append((day, p["fullName"], f"建档 {st} {res}"))
+                    continue
+                pid = res["patientId"]
+                patient_total += 1
 
             appt = {"patientId": pid, "clinicId": plan["clinic"]["clinicId"],
                     "employeeId": slot["employeeId"], "appointmentTime": slot["start"],
@@ -217,7 +261,7 @@ def main():
             ok = False
             for attempt in range(3):
                 st, res = call(base, "POST", "/api/appointments", appt, token)
-                if st == 200:
+                if st in (200, 201):
                     a = res.get("appointment", res) if isinstance(res, dict) else {}
                     print(f"{day}  {p['fullName']:<4s} {slot['start'][11:16]}  "
                           f"{slot.get('dentistName','?')}  {plan['channel']}  {a.get('appointmentNo','?')}")
