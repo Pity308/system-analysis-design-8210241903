@@ -18,6 +18,8 @@ export const session = reactive({
   ready: false,
   /** 当前工作台，由角色决定，也可在允许范围内切换。 */
   workspace: 'reception' as 'reception' | 'dentist' | 'hq',
+  /** 课程演示：用统一账号登录后，顶栏切换的只是演示视角，服务端票据角色不变。 */
+  demoMode: localStorage.getItem('adc_demo_mode') === '1',
   /** 牙医工作台：默认就是登录者本人。 */
   dentistId: 0,
   dentistName: '',
@@ -71,6 +73,8 @@ export async function restore() {
 
 export function signOut() {
   auth.clear()
+  localStorage.removeItem('adc_demo_mode')
+  session.demoMode = false
   session.profile = null
   session.ready = false
   location.hash = '#/login'

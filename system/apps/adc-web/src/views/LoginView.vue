@@ -5,7 +5,7 @@ import { api, ApiError, type StaffProfile } from '../api'
 import { auth } from '../api/http'
 import ToothChart from '../components/ToothChart.vue'
 import ToothIcon from '../components/ToothIcon.vue'
-import { applyProfile } from '../stores/session'
+import { applyProfile, session } from '../stores/session'
 
 const router = useRouter()
 const route = useRoute()
@@ -15,12 +15,16 @@ const err = ref('')
 const loading = ref(false)
 const dbOk = ref<boolean | null>(null)
 
-/** 演示账号：课程演示用，写在这里比写在 PDF 里好找。上线前必须删掉这一块。 */
-const demoAccounts = [
-  { username: 'linxiaoyu', role: '前台接待员', scope: '收银台四窗体' },
-  { username: 'chenliqun', role: '牙医', scope: '只到“到诊与治疗”' },
-  { username: 'zhengwei', role: '总部管理者', scope: '资质、诊所、报表' },
-]
+/**
+ * 统一演示账号：课程演示用，写在这里比写在 PDF 里好找。上线前必须删掉这一块。
+ *
+ * 数据库里仍然只有一个真实账号（总部管理员 zhengwei），这里把入口收敛成 demo；
+ * 登录后用顶栏的「演示身份」在三个视角之间切换，不用退出重登。
+ * 服务端票据里的角色依然是 ADMIN，所有请求按 ADMIN 的准入规则执行。
+ */
+const DEMO_USERNAME = 'demo'
+const REAL_DEMO_USERNAME = 'zhengwei'
+const DEMO_PASSWORD = '123456'
 
 onMounted(async () => {
   try {
@@ -31,9 +35,9 @@ onMounted(async () => {
   }
 })
 
-function fill(username: string) {
-  form.username = username
-  form.password = '123456'
+function fill() {
+  form.username = DEMO_USERNAME
+  form.password = DEMO_PASSWORD
 }
 
 function roleHome(p: StaffProfile) {
@@ -56,13 +60,17 @@ async function submit() {
   }
   loading.value = true
   try {
-    const res = await api.login(form.username.trim(), form.password)
+    const isDemo = form.username.trim() === DEMO_USERNAME
+    const res = await api.login(isDemo ? REAL_DEMO_USERNAME : form.username.trim(), form.password)
     auth.save(res.token)
     applyProfile(res.profile)
+    session.demoMode = isDemo
+    localStorage.setItem('adc_demo_mode', isDemo ? '1' : '')
     const next = (route.query.next as string) || ''
     // 只接受站内的普通路径，避免 next 被塞成外站地址
     const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : ''
-    router.replace(safeNext || roleHome(res.profile))
+    // 演示账号落在前台，方便顺着建档 → 预约 → 到诊 → 结算讲一遍
+    router.replace(safeNext || (isDemo ? '/reception/patient' : roleHome(res.profile)))
   } catch (e) {
     err.value = e instanceof ApiError ? e.message : String(e)
     form.password = ''
@@ -105,7 +113,7 @@ async function submit() {
 
         <form @submit.prevent="submit">
           <label>用户名</label>
-          <input v-model="form.username" autocomplete="username" placeholder="例如 linxiaoyu" />
+          <input v-model="form.username" autocomplete="username" placeholder="例如 demo" />
 
           <label>口令</label>
           <input
@@ -120,26 +128,22 @@ async function submit() {
           </button>
         </form>
 
-        <div class="demo">
-          <div class="demo-title">演示账号（点击填入账号，口令见交接文档 15.1）</div>
-          <div
-            v-for="a in demoAccounts"
-            :key="a.username"
-            class="demo-row"
-            @click="fill(a.username)"
-          >
-            <code>{{ a.username }}</code>
-            <span>{{ a.role }}</span>
-            <em>{{ a.scope }}</em>
+        <div class="demo" @click="fill">
+          <div class="demo-title">统一演示账号 · 一个账号走完整条业务链</div>
+          <div class="demo-row">
+            <code>demo</code>
+            <span>演示账号</span>
+            <em>前台 / 牙医 / 总部</em>
           </div>
         </div>
 
         <p class="note">
-          口令以 BCrypt 哈希存储；角色写在服务端签发的票据里，前端改不了。
+          口令以 BCrypt 哈希存储；角色写在服务端签发的票据里。演示账号登录后，
+          可用顶栏的「演示身份」在三个视角间切换，不必退出重登。
           患者请用微信小程序，此入口仅供员工。
         </p>
 
-        <p class="demo-pwd">演示口令：全部账号均为 <strong>123456</strong>（点击上方账号可自动填入）</p>
+        <p class="demo-pwd">演示口令 <strong>123456</strong>（点击上方账号自动填入）</p>
       </div>
     </section>
   </div>

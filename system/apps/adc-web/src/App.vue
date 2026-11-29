@@ -87,6 +87,23 @@ function switchWs(key: string) {
   if (w) router.push(w.entry)
 }
 
+/** 演示视角的名字；真实账号仍按票据里的角色显示，不做任何伪装。 */
+const identityNames: Record<string, string> = {
+  reception: '前台接待员',
+  dentist: '牙医',
+  hq: '总部管理者',
+}
+
+function switchIdentity(key: string) {
+  switchWs(key)
+  // 切到牙医视角时给一个真实的接诊牙医，避免「当前牙医：」空白
+  if (key === 'dentist' && !session.dentistId && dentists.value.length) {
+    const chen = dentists.value.find((d) => d.fullName.includes('陈')) || dentists.value[0]
+    session.dentistId = chen.employeeId
+    session.dentistName = chen.fullName
+  }
+}
+
 function switchDentist(id: number) {
   const d = dentists.value.find((x) => x.employeeId === id)
   if (d) {
@@ -113,14 +130,15 @@ function switchDentist(id: number) {
       </div>
 
       <div class="ws-tabs">
+        <span v-if="session.demoMode" class="ws-label">演示身份</span>
         <button
           v-for="w in workspaces"
           :key="w.key"
           class="ws-tab"
           :class="{ active: activeWs === w.key }"
-          @click="switchWs(w.key)"
+          @click="session.demoMode ? switchIdentity(w.key) : switchWs(w.key)"
         >
-          {{ w.name }}
+          {{ session.demoMode ? identityNames[w.key] : w.name }}
         </button>
       </div>
 
@@ -140,7 +158,8 @@ function switchDentist(id: number) {
 
         <span class="who" v-if="session.profile">
           <b>{{ session.profile.fullName }}</b>
-          <em>{{ session.profile.roleName }}<template v-if="session.profile.clinicName"> · {{ session.profile.clinicName }}</template></em>
+          <em v-if="session.demoMode">当前视角：{{ identityNames[activeWs] }}（演示）</em>
+          <em v-else>{{ session.profile.roleName }}<template v-if="session.profile.clinicName"> · {{ session.profile.clinicName }}</template></em>
         </span>
         <button class="btn-mini" @click="signOut">退出</button>
 
@@ -184,3 +203,12 @@ function switchDentist(id: number) {
     </main>
   </div>
 </template>
+
+<style scoped>
+.ws-label {
+  font-size: 11px;
+  color: var(--ink-3, #8493a6);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+</style>
