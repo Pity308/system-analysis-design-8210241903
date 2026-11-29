@@ -83,7 +83,7 @@ async function submit() {
 <template>
   <div class="login-wrap">
     <section class="login-left">
-      <div class="mark"><ToothIcon :size="32" tone="solid" /></div>
+      <div class="mark"><ToothIcon :size="42" tone="solid" /></div>
       <h1>安德鲁牙科连锁</h1>
       <p class="sub">ANDREW DENTAL CHAIN · 信息管理系统</p>
 
@@ -138,8 +138,7 @@ async function submit() {
         </div>
 
         <p class="note">
-          口令以 BCrypt 哈希存储；角色写在服务端签发的票据里。演示账号登录后，
-          可用顶栏的「演示身份」在三个视角间切换，不必退出重登。
+          演示账号登录后，可用顶栏的「演示身份」在三个视角间切换，不必退出重登。
           患者请用微信小程序，此入口仅供员工。
         </p>
 
@@ -189,9 +188,9 @@ async function submit() {
 }
 
 .mark {
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.07));
   border: 1px solid rgba(255, 255, 255, 0.32);
   backdrop-filter: blur(6px);
@@ -204,14 +203,14 @@ async function submit() {
 }
 
 .login-left h1 {
-  font-size: 30px;
+  font-size: 34px;
   letter-spacing: 1px;
 }
 
 .sub {
   margin: 8px 0 40px;
   color: rgba(255, 255, 255, 0.62);
-  font-size: 12px;
+  font-size: 13.5px;
   letter-spacing: 1.6px;
 }
 
@@ -220,37 +219,42 @@ async function submit() {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
 .points li {
   padding-left: 16px;
   border-left: 2px solid rgba(255, 255, 255, 0.28);
   color: rgba(255, 255, 255, 0.86);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
 .points b {
   display: block;
   color: #fff;
-  font-size: 14.5px;
+  font-size: 16px;
   margin-bottom: 2px;
 }
 
 /* 左侧中下部的牙位图：让深色区不再是三行文字加一片空 */
 .tooth-band {
   margin-top: 38px;
-  padding: 16px 18px 14px;
+  padding: 20px 22px 18px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  max-width: 420px;
+  max-width: 500px;
+}
+
+/* 牙位图整体放大：16 列每颗从约 21px 到约 26px，牙冠形状更看得清 */
+.tooth-band :deep(.tooth-chart) {
+  max-width: 470px;
 }
 
 .tooth-band p {
   margin: 11px 0 0;
-  font-size: 11px;
+  font-size: 12.5px;
   color: rgba(255, 255, 255, 0.52);
   letter-spacing: 0.3px;
 }
@@ -259,7 +263,7 @@ async function submit() {
   margin-top: auto;
   padding-top: 28px;
   color: rgba(255, 255, 255, 0.45);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .login-right {
@@ -270,11 +274,11 @@ async function submit() {
 
 .form-card {
   width: 100%;
-  max-width: 404px;
+  max-width: 430px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
-  padding: 34px 32px 26px;
+  padding: 36px 34px 28px;
   box-shadow: var(--shadow-pop);
   position: relative;
 }
@@ -292,13 +296,13 @@ async function submit() {
 }
 
 .form-card h2 {
-  font-size: 22px;
+  font-size: 25px;
   letter-spacing: 0.3px;
 }
 
 .tip {
   margin: 8px 0 20px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
   display: flex;
   align-items: center;
@@ -324,19 +328,19 @@ async function submit() {
 
 form label {
   display: block;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-2);
   margin: 14px 0 6px;
 }
 
 form input {
   width: 100%;
-  height: 43px;
-  padding: 0 13px;
+  height: 46px;
+  padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: #fbfcfe;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink);
   outline: none;
   transition: all 0.18s var(--ease);
@@ -354,13 +358,13 @@ form input:focus {
 
 .submit {
   width: 100%;
-  height: 44px;
+  height: 48px;
   margin-top: 22px;
   border: 0;
   border-radius: 9px;
   background: linear-gradient(135deg, var(--adc-blue-700), var(--adc-blue-800));
   color: #fff;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   letter-spacing: 0.5px;
   cursor: pointer;
@@ -388,20 +392,20 @@ form input:focus {
 }
 
 .demo-title {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
   margin-bottom: 8px;
 }
 
 .demo-row {
   display: grid;
-  grid-template-columns: 96px 74px 1fr;
+  grid-template-columns: 104px 84px 1fr;
   align-items: center;
   gap: 8px;
   padding: 8px 9px;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-2);
   border: 1px solid transparent;
   transition: all 0.18s var(--ease);
@@ -414,19 +418,19 @@ form input:focus {
 }
 
 .demo-row code {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--adc-blue-700);
 }
 
 .demo-row em {
   font-style: normal;
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .note {
   margin: 18px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   line-height: 1.7;
 }
@@ -436,14 +440,14 @@ form input:focus {
   padding: 9px 12px;
   border: 1px dashed var(--line, #d6dee8);
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-2, #43536b);
   background: var(--bg-soft, #f7f9fc);
   text-align: center;
 }
 .demo-pwd strong {
   color: var(--brand, #173f6b);
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.5px;
 }
 
