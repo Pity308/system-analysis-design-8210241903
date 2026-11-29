@@ -70,7 +70,7 @@ async function submit() {
     // 只接受站内的普通路径，避免 next 被塞成外站地址
     const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : ''
     // 演示账号落在前台，方便顺着建档 → 预约 → 到诊 → 结算讲一遍
-    router.replace(safeNext || (isDemo ? '/reception/patient' : roleHome(res.profile)))
+    router.replace(safeNext || '/role-select')
   } catch (e) {
     err.value = e instanceof ApiError ? e.message : String(e)
     form.password = ''

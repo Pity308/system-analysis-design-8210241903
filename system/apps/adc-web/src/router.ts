@@ -15,6 +15,8 @@ const routes: RouteRecordRaw[] = [
 
   { path: '/', redirect: '/reception/patient' },
 
+  { path: '/role-select', component: () => import('./views/RoleSelectView.vue'), meta: { title: '选择身份' } },
+
   // 前台收银台
   { path: '/reception/patient', component: () => import('./views/PatientForm.vue'), meta: { ws: 'reception', title: '患者建档' } },
   { path: '/reception/appointment', component: () => import('./views/AppointmentForm.vue'), meta: { ws: 'reception', title: '预约登记' } },

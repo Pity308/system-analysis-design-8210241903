@@ -33,7 +33,7 @@ const navs: Record<string, { path: string; title: string; icon: string; hint: st
   ],
 }
 
-const isLogin = computed(() => route.path === '/login')
+const isStandalone = computed(() => route.path === '/login' || route.path === '/role-select')
 const allowed = computed(() => workspacesOf(session.profile?.roleCode))
 const workspaces = computed(() => allWorkspaces.filter((w) => allowed.value.includes(w.key)))
 
@@ -115,7 +115,7 @@ function switchDentist(id: number) {
 
 <template>
   <!-- 登录页不套壳：没有工作台，也没有导航 -->
-  <router-view v-if="isLogin" />
+  <router-view v-if="isStandalone" />
 
   <div v-else class="shell">
     <header class="topbar">
