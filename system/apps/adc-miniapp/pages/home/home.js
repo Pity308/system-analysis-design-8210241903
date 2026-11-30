@@ -1,5 +1,6 @@
 const api = require('../../utils/api.js')
 const CONFIG = require('../../config.js')
+const avatar = require('../../utils/avatar.js')
 const app = getApp()
 
 /**
@@ -59,7 +60,7 @@ Page({
             totalAppointments: c.totalAppointments || 0,
             specialtyTags: c.specialtyTags || '',
             intro: c.intro || '',
-            avatar: c.avatarPath ? CONFIG.BASE_URL + c.avatarPath : ''
+            avatar: avatar.srcOf(c, CONFIG.BASE_URL)
           }
         }),
         loadingDocs: false

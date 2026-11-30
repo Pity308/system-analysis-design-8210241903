@@ -1,6 +1,7 @@
 const api = require('../../utils/api.js')
 const fmt = require('../../utils/format.js')
 const CONFIG = require('../../config.js')
+const avatar = require('../../utils/avatar.js')
 const app = getApp()
 
 Page({
@@ -160,7 +161,7 @@ Page({
             title: s.title || card.title || '',
             clinicId: s.clinicId,
             clinicName: s.clinicName,
-            avatar: card.avatarPath ? CONFIG.BASE_URL + card.avatarPath : '',
+            avatar: avatar.srcOf(card, CONFIG.BASE_URL),
             education: card.education || '',
             specialtyTags: card.specialtyTags || '',
             totalAppointments: card.totalAppointments || 0,

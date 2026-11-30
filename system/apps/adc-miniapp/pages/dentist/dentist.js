@@ -1,5 +1,6 @@
 const api = require('../../utils/api.js')
 const CONFIG = require('../../config.js')
+const avatar = require('../../utils/avatar.js')
 
 /**
  * 牙医简介（UC-02 选医生时的辅助页）。
@@ -27,7 +28,7 @@ Page({
       if (!c || !c.employeeId) throw new Error('没有找到这位医生的名片')
       that.setData({
         card: c,
-        avatar: c.avatarPath ? CONFIG.BASE_URL + c.avatarPath : '',
+        avatar: avatar.srcOf(c, CONFIG.BASE_URL),
         tags: (c.specialtyTags || '').split('、').filter(Boolean),
         honors: (c.honors || '').split('\n').filter(Boolean),
         loading: false
