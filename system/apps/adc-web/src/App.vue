@@ -28,6 +28,7 @@ const navs: Record<string, { path: string; title: string; icon: string; hint: st
   hq: [
     { path: '/hq/clinic', title: '诊所信息', icon: '🏥', hint: 'UC-07' },
     { path: '/hq/qualification', title: '资质维护', icon: '📜', hint: 'UC-06' },
+    { path: '/hq/dentist', title: '牙医名片', icon: '🪪', hint: 'UC-02' },
     { path: '/hq/quarter', title: '季度业绩', icon: '📈', hint: 'UC-08' },
     { path: '/hq/operation', title: '经营报表', icon: '📊', hint: 'UC-09' },
   ],

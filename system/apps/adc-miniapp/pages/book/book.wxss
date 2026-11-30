@@ -94,22 +94,55 @@
 }
 
 .dentist-head {
-  padding-left: 52rpx;
-  position: relative;
-  min-height: 44rpx;
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  min-height: 92rpx;
 }
 
-/* 每位牙医前的一枚青色小圆点，作为分组的视觉锚点 */
-.dentist-head::before {
-  content: "";
-  position: absolute;
-  left: 6rpx;
-  top: 10rpx;
-  width: 28rpx;
-  height: 28rpx;
+.dentist-avatar {
+  width: 88rpx;
+  height: 88rpx;
+  flex: 0 0 88rpx;
   border-radius: 50%;
-  background: linear-gradient(140deg, #2f7cc4, #0e9f8a);
-  box-shadow: 0 0 0 5rpx rgba(14, 159, 138, 0.10);
+  border: 3rpx solid #fff;
+  box-shadow: 0 0 0 2rpx #dce7f2;
+}
+
+.dentist-id { flex: 1; min-width: 0; }
+.dentist-line { display: flex; align-items: center; flex-wrap: wrap; }
+
+.dentist-meta {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  line-height: 1.5;
+  color: #8493a6;
+}
+
+.dentist-tags {
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  line-height: 1.5;
+  color: #0e9f8a;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dentist-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10rpx;
+  flex: 0 0 auto;
+}
+
+.dentist-more {
+  font-size: 22rpx;
+  color: #2f7cc4;
+  padding: 6rpx 12rpx;
+  background: #eef6fd;
+  border-radius: 18rpx;
 }
 
 .dentist-name {

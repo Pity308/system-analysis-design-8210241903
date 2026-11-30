@@ -194,6 +194,18 @@ module.exports = {
     return request(q, 'GET')
   },
 
+  /**
+   * 牙医名片（UC-02 患者选医生时看的那份资料）。
+   * 接口失败不能挡住预约：调用方会退化成只显示姓名+职称，不弹错误。
+   */
+  dentists: function (clinicId) {
+    return request('/api/wx/dentists' + (clinicId ? '?clinicId=' + clinicId : ''), 'GET')
+  },
+
+  dentist: function (id) {
+    return request('/api/wx/dentists/' + id, 'GET')
+  },
+
   /** 自助预约。渠道与患者都由服务端定，这里不传。 */
   book: function (payload) {
     return request('/api/wx/appointments', 'POST', payload)

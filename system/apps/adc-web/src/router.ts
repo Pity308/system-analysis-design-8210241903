@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
   // 总部工作台
   { path: '/hq/clinic', component: () => import('./views/ClinicAdmin.vue'), meta: { ws: 'hq', title: '诊所信息' } },
   { path: '/hq/qualification', component: () => import('./views/QualificationAdmin.vue'), meta: { ws: 'hq', title: '资质维护' } },
+  { path: '/hq/dentist', component: () => import('./views/DentistRoster.vue'), meta: { ws: 'hq', title: '牙医名片' } },
   { path: '/hq/quarter', component: () => import('./views/QuarterReport.vue'), meta: { ws: 'hq', title: '季度业绩' } },
   { path: '/hq/operation', component: () => import('./views/OperationReport.vue'), meta: { ws: 'hq', title: '经营报表' } },
 ]

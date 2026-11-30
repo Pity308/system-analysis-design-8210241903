@@ -221,6 +221,33 @@ export interface Dentist {
   earliestExpiry: string | null
 }
 
+/**
+ * 牙医对外名片（V13 dentist_profile + 预约/就诊统计）。
+ * 患者端与员工端共用同一个 DTO；证书编号、资质有效期不在这里。
+ */
+export interface DentistCard {
+  employeeId: number
+  fullName: string
+  title: string | null
+  specialty: string | null
+  avatarPath: string
+  education: string
+  school: string
+  graduateYear: number | null
+  practiceSince: number
+  practiceYears: number
+  specialtyTags: string
+  honors: string | null
+  intro: string | null
+  clinicNames: string | null
+  /** 上线前台账 + 系统实时有效预约数 */
+  totalAppointments: number
+  monthAppointments: number
+  patientCount: number
+  completedVisits: number
+  firstAppointment: string | null
+}
+
 /** 资质字典项（值表 qualification）。 */
 export interface QualificationOption {
   qualificationId: number
@@ -280,6 +307,7 @@ export const api = {
   allergens: () => http.get<Allergen[]>('/allergens'),
   treatmentItems: () => http.get<TreatmentItem[]>('/treatment-items'),
   dentists: () => http.get<Dentist[]>('/dentists'),
+  dentistCards: () => http.get<DentistCard[]>('/dentist-cards'),
   setClinicStatus: (id: number, status: string) =>
     http.post<Clinic>('/clinics/' + id + '/status', { status }),
 

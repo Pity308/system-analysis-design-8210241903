@@ -2,7 +2,8 @@
   "pages": [
     "pages/book/book",
     "pages/mine/mine",
-    "pages/bind/bind"
+    "pages/bind/bind",
+    "pages/dentist/dentist"
   ],
   "window": {
     "navigationBarBackgroundColor": "#123a63",

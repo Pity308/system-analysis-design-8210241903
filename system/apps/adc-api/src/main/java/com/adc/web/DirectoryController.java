@@ -9,10 +9,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.adc.application.ArchiveService;
+import com.adc.application.dto.DentistCard;
 import com.adc.application.dto.DentistClinicRow;
 import com.adc.application.dto.DentistProfile;
 import com.adc.application.dto.DentistQualificationRow;
@@ -59,6 +61,16 @@ public class DirectoryController {
     @GetMapping("/dentists")
     public List<DentistProfile> dentists() {
         return directory.findDentists();
+    }
+
+    /**
+     * 牙医名片（对外口径）：前台电话预约、总部查看简介共用。
+     * 与 {@link #dentists()} 的区别是这里带统计与履历，但不含证书编号与有效期。
+     */
+    @RequireRole({UserAccount.ROLE_RECEPTIONIST, UserAccount.ROLE_DENTIST, UserAccount.ROLE_ADMIN})
+    @GetMapping("/dentist-cards")
+    public List<DentistCard> dentistCards(@RequestParam(required = false) Integer clinicId) {
+        return directory.findDentistCards(clinicId);
     }
 
     /** 资质字典：授予资质时的下拉数据源。 */

@@ -8,15 +8,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.adc.application.PatientSelfService;
 import com.adc.application.WxAuthService;
 import com.adc.application.WxTokenService;
 import com.adc.application.dto.AppointmentResult;
+import com.adc.application.dto.DentistCard;
 import com.adc.config.WxAuthInterceptor;
 import com.adc.domain.model.Appointment;
 import com.adc.domain.model.Patient;
+import com.adc.infrastructure.persistence.DirectoryMapper;
 import com.adc.web.dto.WxBindRequest;
 import com.adc.web.dto.WxBookRequest;
 import com.adc.web.dto.WxCancelRequest;
@@ -39,11 +42,14 @@ public class WxController {
     private final WxAuthService auth;
     private final WxTokenService tokens;
     private final PatientSelfService self;
+    private final DirectoryMapper directory;
 
-    public WxController(WxAuthService auth, WxTokenService tokens, PatientSelfService self) {
+    public WxController(WxAuthService auth, WxTokenService tokens, PatientSelfService self,
+                        DirectoryMapper directory) {
         this.auth = auth;
         this.tokens = tokens;
         this.self = self;
+        this.directory = directory;
     }
 
     /** 基本路径第 0 步：wx.login() 的 code 换 openid，签一张票回去。 */
@@ -73,6 +79,20 @@ public class WxController {
     @GetMapping("/appointments")
     public List<Appointment> myAppointments(@RequestAttribute(WxAuthInterceptor.OPENID_ATTR) String openid) {
         return self.myAppointments(openid);
+    }
+
+    /**
+     * 牙医名片：患者挑医生时看学历、擅长、接诊量与简介。
+     * 只返回有简介的在职牙医，且不暴露执业证书号、资质有效期等管理口径字段。
+     */
+    @GetMapping("/dentists")
+    public List<DentistCard> dentists(@RequestParam(required = false) Integer clinicId) {
+        return directory.findDentistCards(clinicId);
+    }
+
+    @GetMapping("/dentists/{id}")
+    public DentistCard dentist(@PathVariable Integer id) {
+        return directory.findDentistCard(id);
     }
 
     /** 第 3~5 步：提交自助预约，渠道固定“小程序”。 */

@@ -58,7 +58,12 @@ Page({
 
   loadReference: function () {
     const that = this
-    Promise.all([api.clinics(), api.treatmentItems()]).then(function (res) {
+    // 名片读取失败只是少了几行介绍，不能挡住诊所/项目字典——那两个是预约的必需品
+    Promise.all([
+      api.clinics(),
+      api.treatmentItems(),
+      api.dentists().catch(function () { return [] })
+    ]).then(function (res) {
       const clinics = (res[0] || []).filter(function (c) { return c.status === '营业' })
       const items = (res[1] || []).filter(function (i) { return i.active }).map(function (i) {
         return {
@@ -68,6 +73,10 @@ Page({
           checked: false
         }
       })
+      const cards = {}
+      ;(res[2] || []).forEach(function (c) { cards[c.employeeId] = c })
+      that._cards = cards
+
       that.setData({
         clinics: clinics,
         clinicNames: clinics.map(function (c) {
@@ -144,12 +153,19 @@ Page({
       const map = {}
       ;(slots || []).forEach(function (s) {
         if (!map[s.employeeId]) {
+          const card = that._cards[s.employeeId] || {}
           map[s.employeeId] = {
             employeeId: s.employeeId,
             dentistName: s.dentistName,
-            title: s.title || '',
+            title: s.title || card.title || '',
             clinicId: s.clinicId,
             clinicName: s.clinicName,
+            avatar: card.avatarPath ? CONFIG.BASE_URL + card.avatarPath : '',
+            education: card.education || '',
+            specialtyTags: card.specialtyTags || '',
+            totalAppointments: card.totalAppointments || 0,
+            practiceYears: card.practiceYears || 0,
+            hasCard: !!card.employeeId,
             slots: []
           }
         }
@@ -172,6 +188,13 @@ Page({
     }).catch(function (e) {
       that.setData({ groups: [], loading: false, err: e.message, errDetail: e.detail || '' })
     })
+  },
+
+  /** 点头像或「看简介」进入牙医简历；没录入名片的医生不给入口 */
+  goDentist: function (e) {
+    const id = Number(e.currentTarget.dataset.employee)
+    if (!id || !this._cards[id]) return
+    wx.navigateTo({ url: '/pages/dentist/dentist?id=' + id })
   },
 
   pick: function (e) {

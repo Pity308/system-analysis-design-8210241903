@@ -74,12 +74,24 @@
       </view>
       <block wx:else>
         <view wx:for="{{groups}}" wx:key="employeeId" class="dentist">
-          <view class="between dentist-head">
-            <view>
-              <text class="dentist-name">{{item.dentistName}}</text>
-              <text class="dentist-title" wx:if="{{item.title}}">{{item.title}}</text>
+          <view class="dentist-head">
+            <image wx:if="{{item.avatar}}" class="dentist-avatar" src="{{item.avatar}}"
+                   mode="aspectFill" data-employee="{{item.employeeId}}" bindtap="goDentist" />
+            <view class="dentist-id">
+              <view class="dentist-line">
+                <text class="dentist-name">{{item.dentistName}}</text>
+                <text class="dentist-title" wx:if="{{item.title}}">{{item.title}}</text>
+              </view>
+              <view class="dentist-meta" wx:if="{{item.hasCard}}">
+                {{item.education}} · 累计 {{item.totalAppointments}} 例
+              </view>
+              <view class="dentist-tags" wx:if="{{item.specialtyTags}}">{{item.specialtyTags}}</view>
             </view>
-            <text class="hint">{{item.slots.length}} 个时段</text>
+            <view class="dentist-side">
+              <text class="hint">{{item.slots.length}} 个时段</text>
+              <text class="dentist-more" wx:if="{{item.hasCard}}"
+                    data-employee="{{item.employeeId}}" bindtap="goDentist">看简介 ›</text>
+            </view>
           </view>
           <view class="slots">
             <view wx:for="{{item.slots}}" wx:for-item="s" wx:key="start"

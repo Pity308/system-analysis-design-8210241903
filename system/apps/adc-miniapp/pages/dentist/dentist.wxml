@@ -1,0 +1,44 @@
+<view class="wrap">
+  <view wx:if="{{loading}}" class="center">正在加载医生简介…</view>
+  <view wx:elif="{{err}}" class="center err">{{err}}</view>
+
+  <block wx:else>
+    <view class="hero">
+      <image class="avatar" src="{{avatar}}" mode="aspectFill" />
+      <view class="name">{{card.fullName}}</view>
+      <view class="title">{{card.title}} · {{card.specialty}}</view>
+      <view class="sub">
+        {{card.education}} · {{card.school}}
+        <block wx:if="{{card.graduateYear}}"> · {{card.graduateYear}} 届</block>
+      </view>
+    </view>
+
+    <view class="card stats">
+      <view><b>{{card.totalAppointments}}</b><span>累计挂号</span></view>
+      <view><b>{{card.completedVisits}}</b><span>已完成</span></view>
+      <view><b>{{card.practiceYears}}</b><span>执业年限</span></view>
+      <view><b>{{card.patientCount}}</b><span>患者数</span></view>
+    </view>
+
+    <view class="card detail">
+      <view class="sec">一句话介绍</view>
+      <view class="text">{{card.intro}}</view>
+
+      <view class="sec">擅长方向</view>
+      <view class="tags">
+        <text wx:for="{{tags}}" wx:key="*this">{{item}}</text>
+      </view>
+
+      <view class="sec">履历与荣誉</view>
+      <view class="honor" wx:for="{{honors}}" wx:key="*this">· {{item}}</view>
+
+      <block wx:if="{{card.clinicNames}}">
+        <view class="sec">出诊诊所</view>
+        <view class="text">{{card.clinicNames}}</view>
+      </block>
+    </view>
+
+    <view class="tip">累计挂号含上线前台账病例与系统内有效预约，数据随预约实时更新。</view>
+    <button class="go" bindtap="back">返回选时段</button>
+  </block>
+</view>

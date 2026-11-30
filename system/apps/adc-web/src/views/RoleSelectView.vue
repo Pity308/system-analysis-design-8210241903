@@ -132,7 +132,6 @@ function back() {
       </article>
     </div>
 
-    <p class="foot">角色权限由服务端签发的票据决定；置灰的身份不会被放行，改网址也进不去。</p>
   </div>
 </template>
 
@@ -334,13 +333,6 @@ function back() {
 .card.teal .enter { background: var(--adc-teal, #0e9f8a); }
 .card.indigo .enter { background: #4a4f8f; }
 .enter:disabled { background: #9fb0c6; cursor: not-allowed; }
-
-.foot {
-  text-align: center;
-  margin: 22px 0 0;
-  font-size: 11.5px;
-  color: var(--ink-3, #8493a6);
-}
 
 @media (max-width: 900px) {
   .cards { grid-template-columns: 1fr; max-width: 420px; }

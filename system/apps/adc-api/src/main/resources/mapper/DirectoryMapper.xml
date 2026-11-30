@@ -42,6 +42,77 @@
           AND appointment_time &gt;= #{now}
     </select>
 
+    <!--
+      ==================== 牙医名片（UC-02 患者选医生） ====================
+
+      统计走两个派生表再 LEFT JOIN，而不是每列一个标量子查询：
+      同一张 appointment 要算「累计 / 本月 / 患者数 / 首诊时间」四件事，
+      一次扫描分组比扫四遍划算。取消的不计入——患者看到的是"这位医生看过多少号"，
+      被取消的号并不代表他的接诊量。
+      只有「已完成」的就诊才算接诊，进行中的还没做完。
+    -->
+    <sql id="dentistCardSelect">
+        SELECT d.employee_id                                        AS employee_id,
+               e.full_name                                          AS full_name,
+               d.title                                              AS title,
+               d.specialty                                          AS specialty,
+               p.avatar_path                                        AS avatar_path,
+               p.education                                          AS education,
+               p.school                                             AS school,
+               p.graduate_year                                      AS graduate_year,
+               p.practice_since                                     AS practice_since,
+               (EXTRACT(YEAR FROM CURRENT_DATE) - p.practice_since)::int AS practice_years,
+               p.specialty_tags                                     AS specialty_tags,
+               p.honors                                             AS honors,
+               p.intro                                              AS intro,
+               (SELECT string_agg(c.clinic_name, '、' ORDER BY c.clinic_id)
+                  FROM dentist_clinic dc
+                  JOIN clinic c ON c.clinic_id = dc.clinic_id
+                 WHERE dc.employee_id = d.employee_id)              AS clinic_names,
+               p.baseline_cases + COALESCE(a.total_cnt, 0)           AS total_appointments,
+               COALESCE(a.month_cnt, 0)                              AS month_appointments,
+               COALESCE(a.patient_cnt, 0)                            AS patient_count,
+               COALESCE(v.done_cnt, 0)                               AS completed_visits,
+               a.first_time                                          AS first_appointment
+        FROM dentist d
+        JOIN employee e         ON e.employee_id = d.employee_id
+        JOIN dentist_profile p  ON p.employee_id = d.employee_id
+        LEFT JOIN (
+            SELECT employee_id,
+                   COUNT(*)                                                   AS total_cnt,
+                   COUNT(*) FILTER (WHERE appointment_time &gt;= date_trunc('month', CURRENT_DATE)) AS month_cnt,
+                   COUNT(DISTINCT patient_id)                                 AS patient_cnt,
+                   MIN(appointment_time)                                      AS first_time
+            FROM appointment
+            WHERE status &lt;&gt; '已取消'
+            GROUP BY employee_id
+        ) a ON a.employee_id = d.employee_id
+        LEFT JOIN (
+            SELECT employee_id, COUNT(*) AS done_cnt
+            FROM visit
+            WHERE status = '已完成'
+            GROUP BY employee_id
+        ) v ON v.employee_id = d.employee_id
+    </sql>
+
+    <select id="findDentistCards" resultType="com.adc.application.dto.DentistCard">
+        <include refid="dentistCardSelect"/>
+        WHERE e.status = '在职'
+        <if test="clinicId != null">
+            AND EXISTS (SELECT 1 FROM dentist_clinic dc
+                         WHERE dc.employee_id = d.employee_id
+                           AND dc.clinic_id = #{clinicId})
+        </if>
+        ORDER BY CASE d.title WHEN '主任医师' THEN 0 WHEN '副主任医师' THEN 1 ELSE 2 END,
+                 d.employee_id
+    </select>
+
+    <select id="findDentistCard" resultType="com.adc.application.dto.DentistCard">
+        <include refid="dentistCardSelect"/>
+        WHERE d.employee_id = #{employeeId}
+    </select>
+
+
     <!-- ==================== UC-06 牙医资质档案 ==================== -->
 
     <select id="findQualifications" resultType="com.adc.application.dto.QualificationOption">

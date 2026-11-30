@@ -7,6 +7,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.adc.application.dto.DentistCard;
 import com.adc.application.dto.DentistClinicRow;
 import com.adc.application.dto.DentistProfile;
 import com.adc.application.dto.DentistQualificationRow;
@@ -27,6 +28,14 @@ import com.adc.application.dto.QualificationOption;
 public interface DirectoryMapper {
 
     List<DentistProfile> findDentists();
+
+    /**
+     * 牙医名片列表。clinicId 为空表示全连锁（患者端选诊所后才传）。
+     * 只返回在职且已录入简介的牙医——没有简介的人点进去是空白页，不如不列。
+     */
+    List<DentistCard> findDentistCards(@Param("clinicId") Integer clinicId);
+
+    DentistCard findDentistCard(@Param("employeeId") Integer employeeId);
 
     int updateClinicStatus(@Param("clinicId") Integer clinicId, @Param("status") String status);
 
