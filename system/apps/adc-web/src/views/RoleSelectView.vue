@@ -93,9 +93,9 @@ function back() {
 <template>
   <div class="pick-wrap">
     <header class="pick-head">
-      <div class="brand">
+      <div class="pick-brand">
         <span class="mark"><ToothIcon :size="26" tone="solid" /></span>
-        <span class="brand-name">安德鲁牙科连锁</span>
+        <span class="pick-brand-name">安德鲁牙科连锁</span>
       </div>
       <span class="who">当前账号：{{ who }}</span>
       <button class="out" @click="back">退出登录</button>
@@ -154,7 +154,7 @@ function back() {
   border-bottom: 1px solid var(--line, #e1e8f0);
 }
 
-.brand {
+.pick-brand {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -170,7 +170,7 @@ function back() {
   background: var(--adc-blue-900, #0b2340);
 }
 
-.brand-name {
+.pick-brand-name {
   font-size: 15px;
   font-weight: 500;
   color: var(--adc-blue-900, #0b2340);
