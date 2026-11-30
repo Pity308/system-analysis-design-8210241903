@@ -1,6 +1,6 @@
 <view class="page">
   <view class="brand">
-    <view class="brand-title">我的预约</view>
+    <view class="brand-title">我的<text wx:if="{{demoMode}}" class="demo-badge">演示账号</text></view>
     <view class="brand-sub" wx:if="{{bound}}">{{patient.fullName}} · {{patient.phone}}</view>
     <view class="brand-sub" wx:else>只显示本人预约</view>
   </view>
@@ -73,6 +73,26 @@
       <view class="appt-line muted">预约单号：{{item.appointmentNo}}</view>
     </view>
   </block>
+
+  <!-- 演示入口：课程演示用，不走微信授权，直接进演示档案 -->
+  <view class="card demo-card">
+    <view class="demo-head">
+      <text class="demo-title">演示账号</text>
+      <text class="demo-flag">DEMO</text>
+    </view>
+    <view class="demo-desc">
+      课程演示专用：跳过微信授权，直接进入一份预置的患者档案。
+      首页、预约、账单三个 tab 都有内容，方便一次讲完整条流程。
+    </view>
+    <view class="demo-cred">
+      <view class="cred-item"><text>账号</text><code>demo</code></view>
+      <view class="cred-item"><text>口令</text><code>123456</code></view>
+    </view>
+    <view class="demo-btn {{demoBusy ? 'busy' : ''}}" bindtap="demoLogin">
+      {{demoBusy ? '正在进入…' : '一键进入演示账号'}}
+    </view>
+    <view class="demo-tip">演示档案里的就诊与账单是样例数据，不会影响真实患者的记录。</view>
+  </view>
 
   <view wx:if="{{bound && !loading}}" class="logout-wrap">
     <view class="logout-btn" bindtap="logout">退出登录</view>

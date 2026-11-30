@@ -34,21 +34,70 @@
     </view>
   </view>
 
+  <!-- 医院简介 -->
   <view class="card">
-    <view class="sec">推荐牙医</view>
-    <view wx:if="{{loadingDocs}}" class="muted">正在加载…</view>
-    <view wx:elif="{{!docs.length}}" class="muted">暂无可展示的牙医。</view>
-    <scroll-view wx:else scroll-x class="docs">
-      <view wx:for="{{docs}}" wx:key="employeeId" class="doc"
-            data-employee="{{item.employeeId}}" bindtap="goDentist">
-        <image class="avatar" src="{{item.avatar}}" mode="aspectFill" />
-        <view class="doc-name">{{item.fullName}}</view>
-        <view class="doc-title">{{item.title}}</view>
-        <view class="doc-meta">执业 {{item.practiceYears}} 年 · 累计 {{item.totalAppointments}} 例</view>
-        <view class="doc-tags">{{item.specialtyTags}}</view>
+    <view class="sec">关于我们</view>
+    <view class="about-text">
+      安德鲁牙科连锁（ADC Dental）2014 年成立于广州，目前在广州设有
+      {{clinics.length}} 家门诊、共 {{chairTotal}} 台椅位，以种植、修复、牙体牙髓与儿童齿科为主。
+    </view>
+    <view class="about-text">
+      我们坚持「能留则留、能少则少」——能保住的牙不轻易拔，能用简单方案解决的不上复杂项目。
+      所有诊疗项目与价格在系统内公开，收费以到店结算单为准。
+    </view>
+    <view class="nums">
+      <view class="num"><b>{{clinics.length}}</b><text>门诊</text></view>
+      <view class="num"><b>{{chairTotal}}</b><text>椅位</text></view>
+      <view class="num"><b>2014</b><text>成立</text></view>
+      <view class="num"><b>{{items.length}}</b><text>项目</text></view>
+    </view>
+    <view class="clinics" wx:if="{{clinics.length}}">
+      <view class="clinic" wx:for="{{clinics}}" wx:key="clinicId">
+        <text class="clinic-name">{{item.clinicName}}</text>
+        <text class="clinic-addr">{{item.city}} · {{item.address}}</text>
       </view>
-    </scroll-view>
-    <view class="more" bindtap="goBook">去看可约时段 ›</view>
+    </view>
+  </view>
+
+  <!-- 医生团队 -->
+  <view class="card">
+    <view class="sec">医生团队</view>
+    <view wx:if="{{loadingDocs}}" class="muted">正在加载…</view>
+    <view wx:elif="{{!docs.length}}" class="muted">暂无可展示的医生。</view>
+    <block wx:else>
+      <view class="doc" wx:for="{{docs}}" wx:key="employeeId"
+            data-employee="{{item.employeeId}}" bindtap="goDentist">
+        <image class="doc-avatar" src="{{item.avatar}}" mode="aspectFill" />
+        <view class="doc-main">
+          <view class="doc-line">
+            <text class="doc-name">{{item.fullName}}</text>
+            <text class="doc-title">{{item.title}}</text>
+          </view>
+          <view class="doc-edu">{{item.education}} · {{item.school}}</view>
+          <view class="doc-meta">执业 {{item.practiceYears}} 年 · 累计接诊 {{item.totalAppointments}} 例</view>
+          <view class="doc-tags">{{item.specialtyTags}}</view>
+          <view class="doc-intro">{{item.intro}}</view>
+        </view>
+      </view>
+      <view class="more" bindtap="goBook">看看他们的可约时段 ›</view>
+    </block>
+  </view>
+
+  <!-- 诊疗项目 -->
+  <view class="card">
+    <view class="sec">诊疗项目</view>
+    <view wx:if="{{loadingItems}}" class="muted">正在加载…</view>
+    <view wx:elif="{{!items.length}}" class="muted">暂无可预约项目。</view>
+    <view wx:else class="items">
+      <view class="item" wx:for="{{items}}" wx:key="itemId">
+        <view class="item-head">
+          <text class="item-name">{{item.itemName}}</text>
+          <text class="item-price">{{item.priceText}}</text>
+        </view>
+        <view class="item-desc">{{item.description}}</view>
+      </view>
+    </view>
+    <view class="more" bindtap="goBook">按项目选时段 ›</view>
   </view>
 
   <view class="card notice-card">
@@ -56,5 +105,6 @@
     <view class="line">· 请提前 10 分钟到店，携带身份证件。</view>
     <view class="line">· 距开始 24 小时以上的小程序预约可自助取消。</view>
     <view class="line">· 本系统不在线收款，费用到店结算，账单可在「账单」查看。</view>
+    <view class="line">· 有药物过敏史请在建档时写明，医生开方前会核对。</view>
   </view>
 </view>

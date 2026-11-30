@@ -3,17 +3,23 @@ const CONFIG = require('../../config.js')
 const app = getApp()
 
 /**
- * 首页（四个 tab 的入口）。
- * 未建档也能看：推荐医生、诊所与须知都是公开信息，只有"我的"那块需要绑定，
- * 否则患者一进来就报错，会以为小程序坏了。
+ * 首页：医院简介 + 医生团队 + 诊疗项目。
+ *
+ * 三块内容全部来自接口，不在前端写死：诊所数与椅位来自 /api/clinics，
+ * 医生来自 /api/dentists（与员工端牙医名片同一份数据），项目来自 /api/treatment-items。
+ * 哪一块拉失败就只隐藏哪一块，首页不至于整页白掉。
  */
 Page({
   data: {
     patient: null,
     bound: false,
+    todayText: '',
+    clinics: [],
+    chairTotal: 0,
     docs: [],
+    items: [],
     loadingDocs: true,
-    todayText: ''
+    loadingItems: true
   },
 
   onLoad: function () {
@@ -26,7 +32,6 @@ Page({
 
   onShow: function () {
     const that = this
-    // 登录是异步的，首屏直接读 globalData 会误判成"未建档"，必须等 ready
     app.ready().then(function (r) {
       const p = (r && r.patient) || (app.globalData && app.globalData.patient)
       that.setData({ patient: p || null, bound: !!p })
@@ -34,23 +39,46 @@ Page({
       that.setData({ patient: null, bound: false })
     })
 
-    // 医生名片失败就只隐藏推荐区，不影响首页其他内容
+    api.clinics().then(function (list) {
+      const open = (list || []).filter(function (c) { return c.status === '营业' })
+      let chairs = 0
+      open.forEach(function (c) { chairs += Number(c.chairCount || 0) })
+      that.setData({ clinics: open, chairTotal: chairs })
+    }).catch(function () {})
+
     api.dentists().then(function (list) {
       that.setData({
-        docs: (list || []).slice(0, 3).map(function (c) {
+        docs: (list || []).map(function (c) {
           return {
             employeeId: c.employeeId,
             fullName: c.fullName,
             title: c.title || '',
-            specialtyTags: c.specialtyTags || '',
+            education: c.education || '',
+            school: c.school || '',
             practiceYears: c.practiceYears || 0,
             totalAppointments: c.totalAppointments || 0,
+            specialtyTags: c.specialtyTags || '',
+            intro: c.intro || '',
             avatar: c.avatarPath ? CONFIG.BASE_URL + c.avatarPath : ''
           }
         }),
         loadingDocs: false
       })
     }).catch(function () { that.setData({ loadingDocs: false }) })
+
+    api.treatmentItems().then(function (list) {
+      that.setData({
+        items: (list || []).filter(function (i) { return i.active }).map(function (i) {
+          return {
+            itemId: i.itemId,
+            itemName: i.itemName,
+            priceText: '¥' + Number(i.unitPrice).toFixed(0),
+            description: i.description || ''
+          }
+        }),
+        loadingItems: false
+      })
+    }).catch(function () { that.setData({ loadingItems: false }) })
   },
 
   goBook: function () { wx.switchTab({ url: '/pages/book/book' }) },

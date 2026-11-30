@@ -17,7 +17,9 @@ Page({
     upcoming: [],
     history: [],
     patient: null,
-    phoneOf: {}
+    phoneOf: {},
+    demoMode: false,
+    demoBusy: false
   },
 
   onShow: function () {
@@ -32,7 +34,7 @@ Page({
 
   load: function () {
     const that = this
-    this.setData({ loading: true, err: '' })
+    this.setData({ loading: true, err: '', demoMode: wx.getStorageSync('adc_demo_patient') === '1' })
     return app.ready().then(function () {
       return Promise.all([api.me(), api.myAppointments(), api.treatmentItems(), api.clinics()])
     }).then(function (res) {
@@ -139,6 +141,36 @@ Page({
     wx.navigateTo({ url: '/pages/bind/bind' })
   },
 
+  /**
+   * 演示登录：课程演示用，账号口令写死在服务端配置里（adc.wx.demo-*）。
+   * 拿到的是正常的票，只是 openid 固定成演示档案，所以后续每个请求照样验票，
+   * 改参数也越权不了——这不是绕过鉴权的后门。
+   */
+  demoLogin: function () {
+    const that = this
+    if (this.data.demoBusy) return
+    this.setData({ demoBusy: true })
+    wx.showLoading({ title: '进入演示…', mask: true })
+    api.demoLogin('demo', '123456').then(function () {
+      wx.setStorageSync('adc_demo_patient', '1')
+      app.resetLogin()
+      return app.ready()
+    }).then(function () {
+      wx.hideLoading()
+      that.setData({ demoBusy: false })
+      wx.showToast({ title: '已进入演示账号', icon: 'success' })
+      that.load()
+    }).catch(function (e) {
+      wx.hideLoading()
+      that.setData({ demoBusy: false })
+      wx.showModal({
+        title: '进入失败',
+        content: (e && e.message) || '服务端未开放演示登录，请稍后重试',
+        showCancel: false
+      })
+    })
+  },
+
   /** 退出登录：清票并重新登录，演示时可用来换一位患者 */
   logout: function () {
     const that = this
@@ -150,6 +182,7 @@ Page({
       success: function (r) {
         if (!r.confirm) return
         api.logout()
+        wx.removeStorageSync('adc_demo_patient')
         app.resetLogin()
         that.setData({ bound: false, patient: null, upcoming: [], history: [], loading: true })
         wx.reLaunch({ url: '/pages/book/book' })

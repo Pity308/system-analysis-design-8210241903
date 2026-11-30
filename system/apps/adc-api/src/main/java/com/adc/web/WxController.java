@@ -2,6 +2,7 @@ package com.adc.web;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.adc.common.ApiException;
 import com.adc.application.PatientSelfService;
 import com.adc.application.StatementService;
 import com.adc.application.WxAuthService;
@@ -25,6 +27,7 @@ import com.adc.infrastructure.persistence.DirectoryMapper;
 import com.adc.web.dto.WxBindRequest;
 import com.adc.web.dto.WxBookRequest;
 import com.adc.web.dto.WxCancelRequest;
+import com.adc.web.dto.WxDemoLoginRequest;
 import com.adc.web.dto.WxLoginRequest;
 import com.adc.web.dto.WxLoginResult;
 import com.adc.web.dto.WxMeResult;
@@ -47,13 +50,26 @@ public class WxController {
     private final DirectoryMapper directory;
     private final StatementService statements;
 
+    private final boolean demoEnabled;
+    private final String demoUsername;
+    private final String demoPassword;
+    private final String demoOpenid;
+
     public WxController(WxAuthService auth, WxTokenService tokens, PatientSelfService self,
-                        DirectoryMapper directory, StatementService statements) {
+                        DirectoryMapper directory, StatementService statements,
+                        @Value("${adc.wx.demo-enabled:false}") boolean demoEnabled,
+                        @Value("${adc.wx.demo-username:demo}") String demoUsername,
+                        @Value("${adc.wx.demo-password:}") String demoPassword,
+                        @Value("${adc.wx.demo-openid:demo-openid-adc}") String demoOpenid) {
         this.auth = auth;
         this.tokens = tokens;
         this.self = self;
         this.directory = directory;
         this.statements = statements;
+        this.demoEnabled = demoEnabled;
+        this.demoUsername = demoUsername;
+        this.demoPassword = demoPassword;
+        this.demoOpenid = demoOpenid;
     }
 
     /** 基本路径第 0 步：wx.login() 的 code 换 openid，签一张票回去。 */
@@ -63,6 +79,37 @@ public class WxController {
         String token = tokens.issue(openid);
         Patient patient = self.currentPatient(openid);
         return new WxLoginResult(token, patient);
+    }
+
+    /**
+     * 演示登录：不走微信授权，用固定口令进演示档案。
+     *
+     * <p>三个开关都在 {@code adc.wx.demo-*} 里：关掉 {@code demo-enabled} 之后本接口直接 404，
+     * 患者端只剩微信登录一条路。口令比对用等长常量时间比较，避免按响应时间试探。
+     * <p>票还是正常签的，后续请求照常验票——演示账号并不是"免鉴权后门"，
+     * 只是换了个固定的 openid 而已，改请求参数同样越权不了。
+     */
+    @PostMapping("/demo-login")
+    public WxLoginResult demoLogin(@Valid @RequestBody WxDemoLoginRequest req) {
+        if (!demoEnabled) {
+            throw ApiException.notFound("演示登录未开放");
+        }
+        boolean ok = constantTimeEquals(demoUsername, req.username())
+                & constantTimeEquals(demoPassword, req.password());
+        if (!ok) {
+            throw new ApiException(401, "DEMO_LOGIN_FAILED", "账号或口令不对，请核对后重试");
+        }
+        String token = tokens.issue(demoOpenid);
+        return new WxLoginResult(token, self.currentPatient(demoOpenid));
+    }
+
+    private static boolean constantTimeEquals(String expected, String actual) {
+        if (actual == null) {
+            return false;
+        }
+        return java.security.MessageDigest.isEqual(
+                expected.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                actual.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /** 扩展 3a：建档或绑定既有档案。 */

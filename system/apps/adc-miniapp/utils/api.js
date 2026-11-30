@@ -163,6 +163,19 @@ module.exports = {
     wx.removeStorageSync(TOKEN_KEY)
   },
 
+  /**
+   * 演示登录（课程演示用）：不走微信授权，用固定口令换一张票。
+   * 票里的 openid 是服务端写死的演示值，后续请求照常验票，改参数一样越权不了。
+   */
+  demoLogin: function (username, password) {
+    return raw('/api/wx/demo-login', 'POST',
+      { username: username, password: password }, '')
+      .then(function (d) {
+        if (d && d.token) wx.setStorageSync(TOKEN_KEY, d.token)
+        return d || {}
+      })
+  },
+
   /** 当前档案；bound=false 表示还没绑定。 */
   me: function () {
     return request('/api/wx/me', 'GET')

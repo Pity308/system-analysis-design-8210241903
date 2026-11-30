@@ -31,6 +31,6 @@ public class WebConfig implements WebMvcConfigurer {
 
         registry.addInterceptor(wxAuth)
                 .addPathPatterns("/api/wx/**")
-                .excludePathPatterns("/api/wx/login");
+                .excludePathPatterns("/api/wx/login", "/api/wx/demo-login");
     }
 }
