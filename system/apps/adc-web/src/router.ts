@@ -11,9 +11,15 @@ import { auth } from './api/http'
  * 真正的权限判定在服务端，绕过这里改 hash 也调不通接口。
  */
 const routes: RouteRecordRaw[] = [
-  { path: '/login', component: () => import('./views/LoginView.vue'), meta: { public: true, title: '登录' } },
+  { path: '/login', component: () => import('./views/LoginView.vue'), meta: { public: true, title: '员工登录' } },
 
-  { path: '/', redirect: '/reception/patient' },
+  // 官网首页（对患者公开）：右上角有员工登录与患者登录两个入口
+  { path: '/portal', component: () => import('./views/PortalView.vue'), meta: { public: true, title: '安德鲁牙科连锁' } },
+
+  // 官网自助预约（公开，不需要登录）
+  { path: '/patient/book', component: () => import('./views/PatientBookingView.vue'), meta: { public: true, title: '在线预约' } },
+
+  { path: '/', redirect: '/portal' },
 
   { path: '/role-select', component: () => import('./views/RoleSelectView.vue'), meta: { title: '选择身份' } },
 
@@ -58,8 +64,12 @@ export function homeOf(role?: string): string {
 
 router.beforeEach(async (to) => {
   if (to.meta.public) {
-    // 已登录还去登录页，直接送回自己的首页
-    return auth.token() && session.profile ? homeOf(session.profile.roleCode) : true
+    // 只有「已登录还去登录页」才回自己的首页；官网与在线预约对已登录员工同样敞开，
+    // 否则员工点一下「去看官网」就被弹回工作台，很突兀。
+    if (to.path === '/login' && auth.token() && session.profile) {
+      return homeOf(session.profile.roleCode)
+    }
+    return true
   }
 
   await restore()

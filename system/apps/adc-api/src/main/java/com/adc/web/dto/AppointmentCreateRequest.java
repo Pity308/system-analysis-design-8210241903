@@ -35,7 +35,7 @@ public record AppointmentCreateRequest(
         Integer expectedMinutes,
 
         @NotNull(message = "预约渠道不能为空")
-        @Pattern(regexp = "电话|到店|小程序", message = "预约渠道只能是电话、到店或小程序")
+        @Pattern(regexp = "电话|到店|小程序|网站", message = "预约渠道只能是电话、到店、小程序或网站")
         String channel,
 
         /** 治疗需求，可多项；每项都会参与资质匹配。 */

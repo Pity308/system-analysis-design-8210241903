@@ -308,6 +308,19 @@ export const api = {
   treatmentItems: () => http.get<TreatmentItem[]>('/treatment-items'),
   dentists: () => http.get<Dentist[]>('/dentists'),
   dentistCards: () => http.get<DentistCard[]>('/dentist-cards'),
+
+  // ---- 官网（公开，不需要登录） ----
+  publicDentists: () => http.get<DentistCard[]>('/public/dentists'),
+  publicBook: (body: {
+    fullName: string
+    gender: string
+    phone: string
+    clinicId: number
+    employeeId: number
+    appointmentTime: string
+    expectedMinutes?: number
+    treatmentItemIds: number[]
+  }) => http.post<{ appointment: any; warnings: string[] }>('/public/appointments', body),
   setClinicStatus: (id: number, status: string) =>
     http.post<Clinic>('/clinics/' + id + '/status', { status }),
 

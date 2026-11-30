@@ -1,0 +1,365 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { api, ApiError, type Clinic, type Slot, type TreatmentItem } from '../api'
+
+/**
+ * 官网自助预约（公开，不需要登录）。
+ *
+ * 三步走：选诊所/项目/日期 → 选医生与时段 → 填姓名手机号提交。
+ * 可约时段直接复用 /api/availability —— 资质匹配、排班覆盖、时段排他都在服务端算好，
+ * 前端只负责把结果画出来，不自己判断“能不能约”。
+ */
+const router = useRouter()
+
+const clinics = ref<Clinic[]>([])
+const items = ref<TreatmentItem[]>([])
+const slots = ref<Slot[]>([])
+const loading = ref(false)
+const submitting = ref(false)
+const err = ref('')
+const done = ref<any>(null)
+
+const form = reactive({
+  clinicId: 0,
+  itemIds: [] as number[],
+  date: '',
+  employeeId: 0,
+  start: '',
+  fullName: '',
+  gender: '女',
+  phone: ''
+})
+
+function ymd(d: Date) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+}
+/** 用本地日期，不要用 toISOString()：它是 UTC，晚上 8 点后会退回前一天。 */
+function today() {
+  return ymd(new Date())
+}
+function maxDate() {
+  const d = new Date()
+  d.setMonth(d.getMonth() + 1)
+  return ymd(d)
+}
+
+onMounted(async () => {
+  form.date = today()
+  try {
+    clinics.value = (await api.clinics()).filter((c) => c.status === '营业')
+    form.clinicId = clinics.value[0]?.clinicId || 0
+    items.value = (await api.treatmentItems()).filter((i) => i.active)
+    if (form.clinicId) await query()
+  } catch (e) {
+    err.value = e instanceof ApiError ? e.message : String(e)
+  }
+})
+
+const groups = computed(() => {
+  const map = new Map<number, { employeeId: number; name: string; title: string; list: Slot[] }>()
+  for (const s of slots.value) {
+    if (!map.has(s.employeeId)) {
+      map.set(s.employeeId, { employeeId: s.employeeId, name: s.dentistName, title: (s as any).title || '', list: [] })
+    }
+    map.get(s.employeeId)!.list.push(s)
+  }
+  return Array.from(map.values())
+})
+
+const picked = computed(() => slots.value.find((s) => s.employeeId === form.employeeId && s.start === form.start))
+
+async function query() {
+  if (!form.clinicId) return
+  loading.value = true
+  err.value = ''
+  try {
+    slots.value = await api.availability({
+      date: form.date,
+      clinicId: form.clinicId,
+      treatmentItemIds: form.itemIds,
+      minutes: 30
+    })
+    if (!slots.value.some((s) => s.employeeId === form.employeeId && s.start === form.start)) {
+      form.employeeId = 0
+      form.start = ''
+    }
+  } catch (e) {
+    err.value = e instanceof ApiError ? e.message : String(e)
+    slots.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+function toggleItem(id: number) {
+  const i = form.itemIds.indexOf(id)
+  if (i >= 0) form.itemIds.splice(i, 1)
+  else form.itemIds.push(id)
+  query()
+}
+
+function pick(s: Slot) {
+  form.employeeId = s.employeeId
+  form.start = s.start
+}
+
+function hhmm(t: string) {
+  return (t || '').slice(11, 16)
+}
+
+async function submit() {
+  if (submitting.value) return
+  err.value = ''
+  if (!picked.value) { err.value = '请先选择医生与时段'; return }
+  if (!form.fullName.trim()) { err.value = '请填写姓名'; return }
+  if (!/^1[3-9]\d{9}$/.test(form.phone.trim())) { err.value = '请填写 11 位手机号'; return }
+
+  submitting.value = true
+  try {
+    const res: any = await api.publicBook({
+      fullName: form.fullName.trim(),
+      gender: form.gender,
+      phone: form.phone.trim(),
+      clinicId: form.clinicId,
+      employeeId: form.employeeId,
+      appointmentTime: form.start,
+      expectedMinutes: 30,
+      treatmentItemIds: form.itemIds
+    })
+    done.value = res?.appointment || res
+  } catch (e) {
+    err.value = e instanceof ApiError ? e.message : String(e)
+  } finally {
+    submitting.value = false
+  }
+}
+
+function money(v: number) { return '¥' + Number(v).toFixed(0) }
+</script>
+
+<template>
+  <div class="bk">
+    <header class="bar">
+      <div class="bar-in">
+        <div class="logo" @click="router.push('/portal')">
+          <span class="mark">A</span>
+          <b>安德鲁牙科 · 在线预约</b>
+        </div>
+        <a class="back" @click="router.push('/portal')">返回官网</a>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- 成功页 -->
+      <div v-if="done" class="ok">
+        <div class="ok-ico">✓</div>
+        <h2>预约成功</h2>
+        <p class="ok-no">预约单号 <b>{{ done.appointmentNo }}</b></p>
+        <div class="ok-card">
+          <div><span>就诊时间</span><b>{{ (done.appointmentTime || '').replace('T', ' ').slice(0, 16) }}</b></div>
+          <div><span>诊所</span><b>{{ done.clinicName }}</b></div>
+          <div><span>医生</span><b>{{ done.dentistName }}</b></div>
+        </div>
+        <p class="ok-tip">请提前 10 分钟到店，携带身份证件。如需改期，请致电 020-8888 6688。</p>
+        <button class="primary" @click="router.push('/portal')">返回官网</button>
+      </div>
+
+      <template v-else>
+        <h1 class="title">在线预约</h1>
+        <p class="sub">不需要注册，填完信息就能约。也可以微信扫码用小程序预约，或致电 020-8888 6688 由前台代约。</p>
+
+        <div v-if="err" class="err">{{ err }}</div>
+
+        <section class="step">
+          <h3><i>1</i>选择诊所与项目</h3>
+          <div class="clinics">
+            <button
+              v-for="c in clinics" :key="c.clinicId"
+              class="clinic" :class="{ on: form.clinicId === c.clinicId }"
+              @click="form.clinicId = c.clinicId; form.employeeId = 0; form.start = ''; query()"
+            >
+              <b>{{ c.clinicName }}</b>
+              <span>{{ c.city }} · {{ c.address }}</span>
+            </button>
+          </div>
+
+          <div class="items">
+            <button
+              v-for="i in items" :key="i.itemId"
+              class="item" :class="{ on: form.itemIds.includes(i.itemId) }"
+              @click="toggleItem(i.itemId)"
+            >
+              <b>{{ i.itemName }}</b><span>{{ money(i.unitPrice) }}</span>
+            </button>
+          </div>
+
+          <div class="date">
+            <label>就诊日期</label>
+            <input type="date" v-model="form.date" :min="today()" :max="maxDate()" @change="query" />
+            <span class="hint">可约 {{ today() }} 起至 {{ maxDate() }}，每天 30 分钟一格</span>
+          </div>
+        </section>
+
+        <section class="step">
+          <h3><i>2</i>选择医生与时段</h3>
+          <p v-if="loading" class="muted">正在查询可约时段…</p>
+          <p v-else-if="!groups.length" class="muted">当天没有可约时段，换个日期或去掉一个治疗项目试试。</p>
+          <div v-else class="docs">
+            <div v-for="g in groups" :key="g.employeeId" class="doc">
+              <div class="doc-head">
+                <b>{{ g.name }}</b><span>{{ g.title }}</span>
+                <em>{{ g.list.length }} 个时段</em>
+              </div>
+              <div class="slots">
+                <button
+                  v-for="s in g.list" :key="s.start"
+                  class="slot" :class="{ on: form.employeeId === g.employeeId && form.start === s.start }"
+                  @click="pick(s)"
+                >{{ hhmm(s.start) }}</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="step">
+          <h3><i>3</i>填写就诊人信息</h3>
+          <div class="form">
+            <label>姓名<input v-model="form.fullName" placeholder="与身份证一致" maxlength="30" /></label>
+            <label>性别
+              <select v-model="form.gender">
+                <option value="女">女</option>
+                <option value="男">男</option>
+              </select>
+            </label>
+            <label>手机号<input v-model="form.phone" placeholder="11 位手机号" maxlength="11" /></label>
+          </div>
+          <p class="hint">手机号用于建立就诊档案与到店核对；已有档案会自动复用，不会重复建档。</p>
+        </section>
+
+        <div class="submit-bar">
+          <div class="picked" v-if="picked">
+            {{ form.date }} {{ hhmm(form.start) }} · {{ picked.dentistName }} · {{ picked.clinicName }}
+          </div>
+          <div class="picked muted" v-else>还没选时段</div>
+          <button class="primary" :disabled="submitting" @click="submit">
+            {{ submitting ? '提交中…' : '确认预约' }}
+          </button>
+        </div>
+      </template>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.bk { min-height: 100vh; background: #f6f9fd; color: #1a2738; }
+.bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #e8eef6; }
+.bar-in { max-width: 960px; margin: 0 auto; height: 62px; display: flex; align-items: center; padding: 0 22px; }
+.logo { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.mark {
+  width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+  background: linear-gradient(140deg, #2f7cc4, #0e9f8a); color: #fff; font-weight: 700;
+}
+.logo b { font-size: 14.5px; }
+.back { margin-left: auto; font-size: 13px; color: #2f7cc4; cursor: pointer; }
+
+.main { max-width: 960px; margin: 0 auto; padding: 34px 22px 80px; }
+.title { margin: 0; font-size: 26px; color: #0b2340; }
+.sub { margin: 10px 0 26px; font-size: 13.5px; line-height: 1.9; color: #7a8899; }
+.err {
+  margin-bottom: 18px; padding: 12px 16px; border-radius: 10px;
+  background: #fdecea; color: #b03a2e; font-size: 13px;
+}
+
+.step {
+  background: #fff; border: 1px solid #e8eef6; border-radius: 16px;
+  padding: 22px 24px 24px; margin-bottom: 18px;
+}
+.step h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 15.5px; color: #0b2340; }
+.step h3 i {
+  width: 22px; height: 22px; border-radius: 50%; font-style: normal;
+  font-size: 12px; display: grid; place-items: center;
+  background: #e8f2fc; color: #1a5488;
+}
+
+.clinics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.clinic {
+  text-align: left; padding: 14px 16px; border-radius: 12px; cursor: pointer;
+  border: 1px solid #e4ebf3; background: #fbfdff;
+}
+.clinic.on { border-color: #2f7cc4; background: #f2f8fe; }
+.clinic b { display: block; font-size: 13.5px; color: #0b2340; }
+.clinic span { display: block; margin-top: 6px; font-size: 11.5px; color: #8493a6; }
+
+.items { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
+.item {
+  padding: 8px 14px; border-radius: 20px; cursor: pointer;
+  border: 1px solid #e4ebf3; background: #fff; font-size: 12.5px;
+}
+.item b { font-weight: 500; }
+.item span { margin-left: 6px; color: #c47b16; }
+.item.on { border-color: #0e9f8a; background: #eefaf7; color: #0b6b5c; }
+
+.date { display: flex; align-items: center; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
+.date label { font-size: 13px; color: #4d5e73; }
+.date input { padding: 8px 12px; border: 1px solid #cfdcea; border-radius: 8px; font-size: 13px; }
+.hint { font-size: 12px; color: #98a5b5; }
+
+.docs { display: grid; gap: 14px; }
+.doc { border: 1px solid #e8eef6; border-radius: 12px; padding: 16px 18px; }
+.doc-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.doc-head b { font-size: 14.5px; color: #0b2340; }
+.doc-head span { font-size: 11.5px; color: #1a5488; background: #e8f2fc; padding: 2px 8px; border-radius: 8px; }
+.doc-head em { margin-left: auto; font-style: normal; font-size: 11.5px; color: #98a5b5; }
+.slots { display: flex; flex-wrap: wrap; gap: 8px; }
+.slot {
+  padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 12.5px;
+  border: 1px solid #cfdcea; background: #fff; color: #1a5488;
+  font-variant-numeric: tabular-nums;
+}
+.slot.on { background: #2f7cc4; border-color: #2f7cc4; color: #fff; }
+.muted { font-size: 13px; color: #98a5b5; }
+
+.form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.form label { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: #4d5e73; }
+.form input, .form select {
+  padding: 9px 12px; border: 1px solid #cfdcea; border-radius: 8px; font-size: 13px; background: #fff;
+}
+
+.submit-bar {
+  position: sticky; bottom: 0; margin-top: 8px; padding: 16px 20px;
+  background: #fff; border: 1px solid #e8eef6; border-radius: 14px;
+  display: flex; align-items: center; gap: 16px;
+  box-shadow: 0 -6px 20px rgba(11,35,64,.06);
+}
+.picked { font-size: 13px; color: #1a2738; }
+.primary {
+  margin-left: auto; padding: 11px 26px; border: 0; border-radius: 9px; cursor: pointer;
+  background: linear-gradient(120deg, #2f7cc4, #0e9f8a); color: #fff; font-size: 14px;
+}
+.primary:disabled { opacity: .6; cursor: default; }
+
+.ok { max-width: 520px; margin: 40px auto; text-align: center; }
+.ok-ico {
+  width: 58px; height: 58px; margin: 0 auto 18px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 28px; color: #fff;
+  background: linear-gradient(140deg, #2f7cc4, #0e9f8a);
+}
+.ok h2 { margin: 0 0 10px; font-size: 24px; color: #0b2340; }
+.ok-no { margin: 0 0 22px; font-size: 13.5px; color: #7a8899; }
+.ok-card {
+  background: #fff; border: 1px solid #e8eef6; border-radius: 14px; padding: 18px 22px;
+  text-align: left;
+}
+.ok-card div { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; }
+.ok-card span { color: #8493a6; }
+.ok-card b { color: #0b2340; }
+.ok-tip { margin: 20px 0; font-size: 12.5px; color: #98a5b5; line-height: 1.8; }
+
+@media (max-width: 780px) {
+  .clinics, .form { grid-template-columns: 1fr; }
+  .submit-bar { flex-direction: column; align-items: stretch; }
+  .primary { margin-left: 0; }
+}
+</style>

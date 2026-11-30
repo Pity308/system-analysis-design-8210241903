@@ -35,7 +35,7 @@ const navs: Record<string, { path: string; title: string; icon: string; hint: st
   ],
 }
 
-const isStandalone = computed(() => route.path === '/login' || route.path === '/role-select')
+const isStandalone = computed(() => ['/login', '/role-select', '/portal', '/patient/book'].includes(route.path))
 const allowed = computed(() => workspacesOf(session.profile?.roleCode))
 const workspaces = computed(() => allWorkspaces.filter((w) => allowed.value.includes(w.key)))
 
