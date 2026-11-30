@@ -32,7 +32,7 @@ const roles: Array<{
     name: '前台接待员',
     en: 'RECEPTIONIST',
     tagline: '患者进门后的第一站',
-    image: '/roles/receptionist.svg',
+    image: '/roles/receptionist.jpg',
     tint: 'blue',
     entry: '/reception/patient',
     items: ['患者建档与自动查重', '受理电话 / 到店 / 小程序预约', '到诊登记与状态改写', '结算收款与红冲留痕'],
@@ -42,7 +42,7 @@ const roles: Array<{
     name: '牙医',
     en: 'DENTIST',
     tagline: '只看得到自己的当日就诊',
-    image: '/roles/dentist.svg',
+    image: '/roles/dentist.jpg',
     tint: 'teal',
     entry: '/dentist/visit',
     items: ['查看分配给自己的到诊', '按 FDI 牙位记录治疗', '录入项目与消耗单位', '系统按目录单价试算费用'],
@@ -52,7 +52,7 @@ const roles: Array<{
     name: '总部管理者',
     en: 'ADMINISTRATOR',
     tagline: '跨诊所的统一经营视图',
-    image: '/roles/manager.svg',
+    image: '/roles/manager.jpg',
     tint: 'indigo',
     entry: '/hq/clinic',
     items: ['诊所档案与椅位配置', '资质有效期与到期预警', '季度业绩与经营报表', '审计日志与跨诊所视图'],
@@ -116,11 +116,11 @@ function back() {
       >
         <div class="pic">
           <img :src="r.image" :alt="r.name + '角色形象'" />
-          <span class="tag">{{ r.tagline }}</span>
         </div>
         <div class="body">
           <div class="name">{{ r.name }}</div>
           <div class="en">{{ r.en }}</div>
+          <div class="rank"><i />{{ r.tagline }}</div>
           <div class="cap-title">这个身份能做什么</div>
           <ul>
             <li v-for="x in r.items" :key="x">{{ x }}</li>
@@ -228,6 +228,9 @@ function back() {
   border: 1px solid var(--line, #e1e8f0);
   border-radius: 16px;
   overflow: hidden;
+  /* 全局 .card 带了 18px/20px 内边距，这里要清零，图片才能顶到卡片边缘 */
+  padding: 0;
+  margin-bottom: 0;
   cursor: pointer;
   transition: transform 0.2s var(--ease, ease), box-shadow 0.2s var(--ease, ease), border-color 0.2s;
   box-shadow: var(--shadow, 0 1px 2px rgba(11, 35, 64, .04));
@@ -245,34 +248,43 @@ function back() {
 }
 
 .pic {
-  height: 230px;
-  display: grid;
-  place-items: center;
+  height: 232px;
   position: relative;
   overflow: hidden;
+  background: #e8f2fc;
 }
 
-.card.blue .pic { background: linear-gradient(160deg, #e8f2fc, #d6e8f9); }
-.card.teal .pic { background: linear-gradient(160deg, #e4f7f3, #d2efe8); }
-.card.indigo .pic { background: linear-gradient(160deg, #eeedfe, #dfe4f7); }
+.card.blue .pic { background: #e8f2fc; }
+.card.teal .pic { background: #e4f7f3; }
+.card.indigo .pic { background: #eeedfe; }
 
 .pic img {
-  width: 210px;
-  height: 236px;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  margin-top: 26px;
+  object-position: center top;
 }
 
-.tag {
-  position: absolute;
-  left: 16px;
-  top: 14px;
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.82);
-  color: var(--ink-2, #4d5e73);
+.rank {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-3, #8493a6);
 }
+
+.rank i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 6px;
+}
+
+.card.blue .rank i { background: var(--adc-blue-500, #2f7cc4); }
+.card.teal .rank i { background: var(--adc-teal, #0e9f8a); }
+.card.indigo .rank i { background: #4a4f8f; }
 
 .body {
   padding: 18px 20px 20px;
@@ -294,7 +306,7 @@ function back() {
 .cap-title {
   font-size: 11.5px;
   color: var(--ink-3, #8493a6);
-  margin: 16px 0 7px;
+  margin: 14px 0 7px;
   padding-top: 12px;
   border-top: 1px dashed var(--line, #e1e8f0);
 }
