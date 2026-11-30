@@ -21,6 +21,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/reception/patient', component: () => import('./views/PatientForm.vue'), meta: { ws: 'reception', title: '患者建档' } },
   { path: '/reception/appointment', component: () => import('./views/AppointmentForm.vue'), meta: { ws: 'reception', title: '预约登记' } },
   { path: '/reception/schedule', component: () => import('./views/ScheduleView.vue'), meta: { ws: 'reception', title: '时间表' } },
+  { path: '/reception/dentist', component: () => import('./views/DentistRoster.vue'), meta: { ws: 'reception', title: '牙医名片' } },
   { path: '/reception/arrival', component: () => import('./views/ArrivalDesk.vue'), meta: { ws: 'reception', title: '到诊登记' } },
   { path: '/reception/statement', component: () => import('./views/StatementDesk.vue'), meta: { ws: 'reception', title: '结算与收款' } },
 

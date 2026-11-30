@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { api, type DentistCard } from '../api'
 
 /**
@@ -13,6 +14,12 @@ const cards = ref<DentistCard[]>([])
 const current = ref<DentistCard | null>(null)
 const err = ref('')
 const loading = ref(true)
+
+/** 同一个页面挂在前台与总部两个入口，副标题按入口换说法。 */
+const route = useRoute()
+const sub = computed(() => route.meta.ws === 'reception'
+  ? 'UC-02 · 电话 / 到店预约时帮患者挑医生 · 与小程序展示同一份数据'
+  : 'UC-02 · 患者在小程序选医生时看到的就是这份内容 · 累计挂号 = 上线前台账 + 系统实时统计')
 
 onMounted(async () => {
   try {
@@ -40,7 +47,7 @@ function n(v: number): string {
 <template>
   <div class="page-head">
     <h2>牙医名片</h2>
-    <span class="sub">UC-02 · 患者在小程序选医生时看到的就是这份内容 · 累计挂号 = 上线前台账 + 系统实时统计</span>
+    <span class="sub">{{ sub }}</span>
   </div>
 
   <div v-if="err" class="notice error">{{ err }}</div>

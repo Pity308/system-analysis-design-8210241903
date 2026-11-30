@@ -21,6 +21,7 @@ const navs: Record<string, { path: string; title: string; icon: string; hint: st
     { path: '/reception/patient', title: '患者建档', icon: '👤', hint: 'UC-01' },
     { path: '/reception/appointment', title: '预约登记', icon: '📅', hint: 'UC-02' },
     { path: '/reception/schedule', title: '时间表', icon: '🗓️', hint: '视图' },
+    { path: '/reception/dentist', title: '牙医名片', icon: '🪪', hint: 'UC-02' },
     { path: '/reception/arrival', title: '到诊登记', icon: '🪑', hint: 'UC-05' },
     { path: '/reception/statement', title: '结算与收款', icon: '💳', hint: 'UC-04' },
   ],
