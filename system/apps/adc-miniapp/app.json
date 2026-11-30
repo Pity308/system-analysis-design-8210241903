@@ -1,6 +1,8 @@
 {
   "pages": [
+    "pages/home/home",
     "pages/book/book",
+    "pages/bill/bill",
     "pages/mine/mine",
     "pages/bind/bind",
     "pages/dentist/dentist"
@@ -19,14 +21,26 @@
     "borderStyle": "black",
     "list": [
       {
+        "pagePath": "pages/home/home",
+        "text": "首页",
+        "iconPath": "images/tab-home.png",
+        "selectedIconPath": "images/tab-home-on.png"
+      },
+      {
         "pagePath": "pages/book/book",
-        "text": "自助预约",
+        "text": "预约",
         "iconPath": "images/tab-book.png",
         "selectedIconPath": "images/tab-book-on.png"
       },
       {
+        "pagePath": "pages/bill/bill",
+        "text": "账单",
+        "iconPath": "images/tab-bill.png",
+        "selectedIconPath": "images/tab-bill-on.png"
+      },
+      {
         "pagePath": "pages/mine/mine",
-        "text": "我的预约",
+        "text": "我的",
         "iconPath": "images/tab-mine.png",
         "selectedIconPath": "images/tab-mine-on.png"
       }

@@ -1,0 +1,51 @@
+<view class="wrap">
+  <view class="sum">
+    <view class="sum-item">
+      <view class="sum-label">待支付</view>
+      <view class="sum-value">¥{{totalUnpaid}}</view>
+    </view>
+    <view class="sum-item">
+      <view class="sum-label">已结清</view>
+      <view class="sum-value">{{settledCount}} <text class="unit">笔</text></view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="center">正在加载账单…</view>
+  <view wx:elif="{{err}}" class="center err">{{err}}</view>
+  <view wx:elif="{{!list.length}}" class="empty">
+    <image class="empty-art" src="/images/tooth-ghost.png" mode="aspectFit" />
+    <view class="empty-title">还没有账单</view>
+    <view class="empty-sub">就诊完成后，前台会为你开具结算单</view>
+    <button class="go" bindtap="goBook">去预约</button>
+  </view>
+
+  <block wx:else>
+    <view class="card" wx:for="{{list}}" wx:key="statementId">
+      <view class="between" data-id="{{item.statementId}}" bindtap="toggle">
+        <view>
+          <view class="no">{{item.statementNo}}</view>
+          <view class="meta">{{item.dateText}} · {{item.clinicName}}</view>
+        </view>
+        <view class="right">
+          <view class="tag {{item.statusClass}}">{{item.status}}</view>
+          <view class="arrow">{{item.open ? '收起 ∧' : '明细 ∨'}}</view>
+        </view>
+      </view>
+
+      <view class="lines" wx:if="{{item.open}}">
+        <view class="line" wx:for="{{item.lines}}" wx:for-item="l" wx:key="label">
+          <text>{{l.label}}</text><text>{{l.amount}}</text>
+        </view>
+        <view wx:if="{{!item.lines.length}}" class="muted">本次结算单没有治疗明细。</view>
+      </view>
+
+      <view class="amounts">
+        <view class="amt-row"><text>应付</text><b>{{item.totalText}}</b></view>
+        <view class="amt-row"><text>已收</text><b>{{item.paidText}}</b></view>
+        <view class="amt-row"><text>未收</text><b class="due">{{item.dueText}}</b></view>
+      </view>
+    </view>
+
+    <view class="tip">本系统不提供在线支付，费用请到店结算；账单数据随收款实时更新。</view>
+  </block>
+</view>

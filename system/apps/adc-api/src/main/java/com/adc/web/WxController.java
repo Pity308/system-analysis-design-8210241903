@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.adc.application.PatientSelfService;
+import com.adc.application.StatementService;
 import com.adc.application.WxAuthService;
 import com.adc.application.WxTokenService;
 import com.adc.application.dto.AppointmentResult;
@@ -19,6 +20,7 @@ import com.adc.application.dto.DentistCard;
 import com.adc.config.WxAuthInterceptor;
 import com.adc.domain.model.Appointment;
 import com.adc.domain.model.Patient;
+import com.adc.domain.model.Statement;
 import com.adc.infrastructure.persistence.DirectoryMapper;
 import com.adc.web.dto.WxBindRequest;
 import com.adc.web.dto.WxBookRequest;
@@ -43,13 +45,15 @@ public class WxController {
     private final WxTokenService tokens;
     private final PatientSelfService self;
     private final DirectoryMapper directory;
+    private final StatementService statements;
 
     public WxController(WxAuthService auth, WxTokenService tokens, PatientSelfService self,
-                        DirectoryMapper directory) {
+                        DirectoryMapper directory, StatementService statements) {
         this.auth = auth;
         this.tokens = tokens;
         this.self = self;
         this.directory = directory;
+        this.statements = statements;
     }
 
     /** 基本路径第 0 步：wx.login() 的 code 换 openid，签一张票回去。 */
@@ -93,6 +97,22 @@ public class WxController {
     @GetMapping("/dentists/{id}")
     public DentistCard dentist(@PathVariable Integer id) {
         return directory.findDentistCard(id);
+    }
+
+    /**
+     * 我的账单：只读，患者只能看到票里那个人名下的结算单。
+     * 未建档时返回空列表而不是报错——小程序首屏有个 tab 直接挂在这里，
+     * 报错会让还没建档的患者以为系统坏了。
+     * <p>微信端不提供支付与红冲入口：本系统收款是到店行为，在线只做查询。
+     */
+    @GetMapping("/statements")
+    public List<Statement> myStatements(
+            @RequestAttribute(WxAuthInterceptor.OPENID_ATTR) String openid) {
+        Patient patient = self.currentPatient(openid);
+        if (patient == null) {
+            return List.of();
+        }
+        return statements.ofPatient(patient.getPatientId());
     }
 
     /** 第 3~5 步：提交自助预约，渠道固定“小程序”。 */

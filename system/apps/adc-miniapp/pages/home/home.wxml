@@ -1,0 +1,60 @@
+<view class="wrap">
+  <view class="hero">
+    <view class="hero-top">
+      <image class="logo" src="/images/logo-white.png" mode="aspectFit" />
+      <view class="brand">
+        <view class="brand-name">安德鲁牙科连锁</view>
+        <view class="brand-sub">ADC DENTAL · 让看牙更省心</view>
+      </view>
+    </view>
+    <view class="greet">
+      {{patient ? '你好，' + patient.fullName : '你好，欢迎来到安德鲁'}}
+    </view>
+    <view class="date">{{todayText}}</view>
+    <view wx:if="{{!bound}}" class="bind-tip" bindtap="goBind">
+      还没建档？点此完善就诊档案 ›
+    </view>
+  </view>
+
+  <view class="quick">
+    <view class="q" bindtap="goBook">
+      <view class="q-icon q1">📅</view>
+      <view class="q-title">立即预约</view>
+      <view class="q-sub">选医生 · 选时段</view>
+    </view>
+    <view class="q" bindtap="goBill">
+      <view class="q-icon q2">🧾</view>
+      <view class="q-title">我的账单</view>
+      <view class="q-sub">费用明细 · 结算状态</view>
+    </view>
+    <view class="q" bindtap="goMine">
+      <view class="q-icon q3">🦷</view>
+      <view class="q-title">我的预约</view>
+      <view class="q-sub">查看 · 取消</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="sec">推荐牙医</view>
+    <view wx:if="{{loadingDocs}}" class="muted">正在加载…</view>
+    <view wx:elif="{{!docs.length}}" class="muted">暂无可展示的牙医。</view>
+    <scroll-view wx:else scroll-x class="docs">
+      <view wx:for="{{docs}}" wx:key="employeeId" class="doc"
+            data-employee="{{item.employeeId}}" bindtap="goDentist">
+        <image class="avatar" src="{{item.avatar}}" mode="aspectFill" />
+        <view class="doc-name">{{item.fullName}}</view>
+        <view class="doc-title">{{item.title}}</view>
+        <view class="doc-meta">执业 {{item.practiceYears}} 年 · 累计 {{item.totalAppointments}} 例</view>
+        <view class="doc-tags">{{item.specialtyTags}}</view>
+      </view>
+    </scroll-view>
+    <view class="more" bindtap="goBook">去看可约时段 ›</view>
+  </view>
+
+  <view class="card notice-card">
+    <view class="sec">就诊须知</view>
+    <view class="line">· 请提前 10 分钟到店，携带身份证件。</view>
+    <view class="line">· 距开始 24 小时以上的小程序预约可自助取消。</view>
+    <view class="line">· 本系统不在线收款，费用到店结算，账单可在「账单」查看。</view>
+  </view>
+</view>

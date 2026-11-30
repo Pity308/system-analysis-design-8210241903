@@ -1,0 +1,62 @@
+.wrap { min-height: 100vh; padding-bottom: 40rpx; background: #f3f5f9; }
+
+.hero {
+  padding: 40rpx 32rpx 46rpx;
+  background: linear-gradient(150deg, #123a63, #1a5c86);
+  color: #fff;
+}
+.hero-top { display: flex; align-items: center; gap: 18rpx; }
+.logo { width: 60rpx; height: 60rpx; }
+.brand-name { font-size: 30rpx; font-weight: 650; }
+.brand-sub { margin-top: 4rpx; font-size: 20rpx; opacity: .72; letter-spacing: 2rpx; }
+.greet { margin-top: 40rpx; font-size: 42rpx; font-weight: 600; }
+.date { margin-top: 8rpx; font-size: 24rpx; opacity: .76; }
+.bind-tip {
+  display: inline-block; margin-top: 24rpx; padding: 12rpx 20rpx;
+  border-radius: 24rpx; font-size: 23rpx;
+  background: rgba(255,255,255,.16); color: #fff;
+}
+
+.quick {
+  display: flex; gap: 16rpx; margin: -26rpx 24rpx 22rpx;
+  position: relative; z-index: 2;
+}
+.q {
+  flex: 1; padding: 24rpx 10rpx 20rpx;
+  background: #fff; border-radius: 18rpx; text-align: center;
+  box-shadow: 0 8rpx 24rpx rgba(18,58,99,.08);
+}
+.q-icon { font-size: 44rpx; line-height: 1.2; }
+.q1 { color: #2f7cc4; } .q2 { color: #0e9f8a; } .q3 { color: #6a6fc4; }
+.q-title { margin-top: 10rpx; font-size: 26rpx; font-weight: 600; color: #1a2738; }
+.q-sub { margin-top: 4rpx; font-size: 19rpx; color: #98a5b5; }
+
+.card {
+  margin: 0 24rpx 22rpx; padding: 26rpx 28rpx;
+  background: #fff; border-radius: 18rpx;
+  box-shadow: 0 4rpx 18rpx rgba(18,58,99,.05);
+}
+.sec {
+  margin-bottom: 18rpx; padding-left: 14rpx;
+  border-left: 6rpx solid #0e9f8a;
+  font-size: 28rpx; font-weight: 600; color: #123a63;
+}
+.muted { font-size: 24rpx; color: #98a5b5; }
+
+.docs { white-space: nowrap; width: 100%; }
+.doc {
+  display: inline-block; width: 220rpx; margin-right: 16rpx;
+  padding: 18rpx; background: #f6f9fd; border-radius: 14rpx;
+  vertical-align: top; white-space: normal;
+}
+.avatar { width: 92rpx; height: 92rpx; border-radius: 50%; display: block; }
+.doc-name { margin-top: 14rpx; font-size: 28rpx; font-weight: 650; color: #123a63; }
+.doc-title { margin-top: 4rpx; font-size: 21rpx; color: #2f7cc4; }
+.doc-meta { margin-top: 8rpx; font-size: 19rpx; color: #8493a6; }
+.doc-tags {
+  margin-top: 8rpx; font-size: 19rpx; line-height: 1.5; color: #0e9f8a;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.more { margin-top: 20rpx; text-align: right; font-size: 23rpx; color: #2f7cc4; }
+
+.notice-card .line { font-size: 23rpx; line-height: 1.9; color: #4d5e73; }

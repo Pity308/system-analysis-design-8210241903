@@ -215,6 +215,11 @@ module.exports = {
     return request('/api/wx/appointments', 'GET')
   },
 
+  /** 我的账单：只读结算单（含逐行治疗明细），不含任何支付入口。 */
+  statements: function () {
+    return request('/api/wx/statements', 'GET')
+  },
+
   cancel: function (appointmentId, reason) {
     return request('/api/wx/appointments/' + appointmentId + '/cancel', 'POST',
       { reason: reason || '' })
