@@ -101,16 +101,24 @@ public class AppointmentController {
      * <p>人员一律取登录者，接口不接受 employeeId —— 三位医生看到的必须是各自的患者。
      * 窗口默认 7 天，允许 1~31 天，超出按 31 天截断，避免一次拉出半年的数据。
      */
-    @RequireRole({UserAccount.ROLE_DENTIST})
+    @RequireRole({UserAccount.ROLE_DENTIST, UserAccount.ROLE_ADMIN})
     @GetMapping("/my/appointments")
     public List<Appointment> myUpcoming(
             @RequestParam(defaultValue = "7") int days,
+            @RequestParam(required = false) Integer employeeId,
             @RequestAttribute(StaffAuthInterceptor.PRINCIPAL_ATTR) StaffPrincipal principal) {
+        // 牙医：一律用票里的编号，前端传什么都不作数；
+        // 总部：允许显式指定看哪位医生（课程演示时用 demo 账号切换视角，票据仍是 ADMIN，
+        //       若不放开这里，切到牙医视角只会看到 403）。总部本来就能看全连锁，
+        //       这不是越权；前台没有这个接口的权限。
+        Integer target = principal.isDentist() ? principal.employeeId() : employeeId;
+        if (target == null) {
+            return List.of();
+        }
         int span = Math.min(Math.max(days, 1), 31);
         LocalDateTime from = LocalDateTime.now();
         LocalDateTime to = from.plusDays(span);
-        return appointments.findByRange(from, to, principal.employeeId(),
-                Appointment.PENDING);
+        return appointments.findByRange(from, to, target, Appointment.PENDING);
     }
 
     @RequireRole({UserAccount.ROLE_RECEPTIONIST, UserAccount.ROLE_ADMIN})
