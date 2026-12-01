@@ -47,7 +47,8 @@ function maxDate() {
 }
 
 onMounted(async () => {
-  clinics.value = await api.clinics()
+  // 只有营业门店能接诊：停业门店选了也会被服务端拒（AppointmentService.create 会校验营业状态）
+  clinics.value = (await api.clinics()).filter((c) => c.status === '营业')
   items.value = (await api.treatmentItems()).filter((i) => i.active)
   if (!clinics.value.some((c) => c.clinicId === clinicId.value)) {
     clinicId.value = clinics.value[0]?.clinicId ?? 1

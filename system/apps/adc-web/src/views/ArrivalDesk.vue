@@ -23,7 +23,7 @@ function today() {
 }
 
 onMounted(async () => {
-  clinics.value = await api.clinics()
+  clinics.value = (await api.clinics()).filter((c) => c.status === '营业')
   await load()
 })
 

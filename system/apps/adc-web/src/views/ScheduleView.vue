@@ -231,7 +231,7 @@ function cellStyle(n: number) {
 
 onMounted(async () => {
   try {
-    clinics.value = await api.clinics()
+    clinics.value = (await api.clinics()).filter((c) => c.status === '营业')
     if (clinics.value.length) clinicId.value = clinics.value[0].clinicId
   } catch {
     /* 诊所列表失败也继续按 1 号店查，页面不至于全空 */
