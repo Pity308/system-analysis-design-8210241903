@@ -13,6 +13,8 @@ import { api, ApiError, type Clinic, type Slot, type TreatmentItem } from '../ap
 const router = useRouter()
 
 const clinics = ref<Clinic[]>([])
+/** 医生名片（履历、荣誉、接诊量），按 employeeId 索引；取不到就退化成只有姓名职称。 */
+const cards = ref<Record<number, any>>({})
 const items = ref<TreatmentItem[]>([])
 const slots = ref<Slot[]>([])
 const loading = ref(false)
@@ -29,33 +31,11 @@ const form = reactive({
   fullName: '',
   gender: '女',
   phone: '',
-  smsCode: ''
+  // 演示示例：验证码固定 123456，进页面就填好。正式环境走短信下发时把默认值去掉。
+  smsCode: '123456'
 })
 
-const codeState = reactive({ sending: false, left: 0, demoCode: '', err: '' })
-let timer: number | undefined
-
 const phoneOk = computed(() => /^1[3-9]\d{9}$/.test(form.phone.trim()))
-
-async function sendCode() {
-  if (!phoneOk.value || codeState.sending || codeState.left > 0) return
-  codeState.sending = true
-  codeState.err = ''
-  try {
-    const res = await api.sendSmsCode(form.phone.trim())
-    codeState.demoCode = res.code || ''
-    codeState.left = 60
-    if (timer) window.clearInterval(timer)
-    timer = window.setInterval(() => {
-      codeState.left -= 1
-      if (codeState.left <= 0 && timer) { window.clearInterval(timer); timer = undefined }
-    }, 1000)
-  } catch (e) {
-    codeState.err = e instanceof ApiError ? e.message : String(e)
-  } finally {
-    codeState.sending = false
-  }
-}
 
 function ymd(d: Date) {
   const p = (n: number) => String(n).padStart(2, '0')
@@ -71,12 +51,24 @@ function maxDate() {
   return ymd(d)
 }
 
+/** honors 是多行文本，卡片上只取第一行，完整版在 tooltip 里。 */
+function firstHonor(h: string) {
+  return (h || '').split('\n').filter(Boolean)[0] || ''
+}
+
 onMounted(async () => {
   form.date = today()
   try {
     clinics.value = (await api.clinics()).filter((c) => c.status === '营业')
     form.clinicId = clinics.value[0]?.clinicId || 0
     items.value = (await api.treatmentItems()).filter((i) => i.active)
+    // 医生名片：头像、学历、荣誉、累计接诊量。取不到不影响预约，只是卡片变简版
+    try {
+      const list = await api.publicDentists()
+      const map: Record<number, any> = {}
+      list.forEach((d: any) => { map[d.employeeId] = d })
+      cards.value = map
+    } catch { cards.value = {} }
     if (form.clinicId) await query()
   } catch (e) {
     err.value = e instanceof ApiError ? e.message : String(e)
@@ -84,10 +76,16 @@ onMounted(async () => {
 })
 
 const groups = computed(() => {
-  const map = new Map<number, { employeeId: number; name: string; title: string; list: Slot[] }>()
+  const map = new Map<number, { employeeId: number; name: string; title: string; card: any; list: Slot[] }>()
   for (const s of slots.value) {
     if (!map.has(s.employeeId)) {
-      map.set(s.employeeId, { employeeId: s.employeeId, name: s.dentistName, title: (s as any).title || '', list: [] })
+      map.set(s.employeeId, {
+        employeeId: s.employeeId,
+        name: s.dentistName,
+        title: (s as any).title || '',
+        card: cards.value[s.employeeId] || null,
+        list: []
+      })
     }
     map.get(s.employeeId)!.list.push(s)
   }
@@ -237,8 +235,20 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
           <div v-else class="docs">
             <div v-for="g in groups" :key="g.employeeId" class="doc">
               <div class="doc-head">
-                <b>{{ g.name }}</b><span>{{ g.title }}</span>
-                <em>{{ g.list.length }} 个时段</em>
+                <img class="doc-avatar" :src="g.card?.avatarPath || '/roles/dentist.jpg'" :alt="g.name" />
+                <div class="doc-main">
+                  <div class="doc-name">
+                    <b>{{ g.name }}</b><span>{{ g.title }}</span>
+                    <em>{{ g.list.length }} 个时段可约</em>
+                  </div>
+                  <div v-if="g.card" class="doc-meta">
+                    累计接诊 <b>{{ g.card.totalAppointments }}</b> 人次 · 本月 {{ g.card.monthAppointments }} 人次
+                    <template v-if="g.card.education"> · {{ g.card.education }}</template>
+                    <template v-if="g.card.school">（{{ g.card.school }}）</template>
+                  </div>
+                  <div v-if="g.card?.specialtyTags" class="doc-tags">擅长：{{ g.card.specialtyTags }}</div>
+                  <div v-if="g.card?.honors" class="doc-honor" :title="g.card.honors">荣誉：{{ firstHonor(g.card.honors) }}</div>
+                </div>
               </div>
               <div class="slots">
                 <button
@@ -268,15 +278,12 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
             <label class="sms-label">短信验证码
               <span class="sms-box">
                 <input v-model="form.smsCode" maxlength="6" placeholder="6 位数字" />
-                <button class="sms-btn" :disabled="!phoneOk || codeState.left > 0 || codeState.sending" @click="sendCode">
-                  {{ codeState.left > 0 ? codeState.left + ' 秒后重发' : (codeState.sending ? '发送中…' : '获取验证码') }}
-                </button>
+                <span class="sms-fixed">示例 {{ form.smsCode || '123456' }}</span>
               </span>
             </label>
-            <p v-if="codeState.demoCode" class="sms-demo">
-              演示模式：验证码 <b>{{ codeState.demoCode }}</b>（正式环境会发送到手机短信）
+            <p class="sms-demo">
+              课程演示：验证码固定为 <b>123456</b>，已自动填好；正式环境会发送到手机短信。
             </p>
-            <p v-if="codeState.err" class="sms-err">{{ codeState.err }}</p>
           </div>
 
           <p class="hint">手机号用于建立就诊档案与到店核对；已有档案会自动复用，不会重复建档。</p>
@@ -353,10 +360,22 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
 
 .docs { display: grid; gap: 14px; }
 .doc { border: 1px solid #e8eef6; border-radius: 12px; padding: 16px 18px; }
-.doc-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
-.doc-head b { font-size: 14.5px; color: #0b2340; }
-.doc-head span { font-size: 11.5px; color: #1a5488; background: #e8f2fc; padding: 2px 8px; border-radius: 8px; }
-.doc-head em { margin-left: auto; font-style: normal; font-size: 11.5px; color: #98a5b5; }
+.doc-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+.doc-avatar {
+  width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+  flex: 0 0 auto; border: 2px solid #e8f2fc; background: #f3f7fc;
+}
+.doc-main { flex: 1; min-width: 0; }
+.doc-name { display: flex; align-items: center; gap: 8px; }
+.doc-name b { font-size: 15px; color: #0b2340; }
+.doc-name span { font-size: 11.5px; color: #1a5488; background: #e8f2fc; padding: 2px 8px; border-radius: 8px; }
+.doc-name em { margin-left: auto; font-style: normal; font-size: 11.5px; color: #98a5b5; }
+.doc-meta { margin-top: 5px; font-size: 11.5px; color: #5b6b7f; }
+.doc-meta b { color: #1a5488; }
+.doc-tags, .doc-honor {
+  margin-top: 4px; font-size: 11.5px; color: #8493a6;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .slots { display: flex; flex-wrap: wrap; gap: 8px; }
 .slot {
   padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 12.5px;
@@ -374,11 +393,11 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
 .sms-box input {
   flex: 1; padding: 9px 12px; border: 1px solid #cfdcea; border-radius: 8px; font-size: 13px;
 }
-.sms-btn {
-  flex: 0 0 auto; padding: 0 16px; border-radius: 8px; cursor: pointer;
-  border: 1px solid #bcd7ef; background: #f2f8fe; color: #1a5488; font-size: 12.5px;
+.sms-fixed {
+  flex: 0 0 auto; display: flex; align-items: center; padding: 0 14px;
+  border-radius: 8px; border: 1px dashed #bcd7ef; background: #f2f8fe;
+  color: #1a5488; font-size: 12.5px; letter-spacing: 1px;
 }
-.sms-btn:disabled { opacity: .55; cursor: default; }
 .sms-demo { margin: 10px 0 0; font-size: 12.5px; color: #0b6b5c; }
 .sms-demo b { letter-spacing: 2px; font-size: 14px; }
 .sms-err { margin: 8px 0 0; font-size: 12px; color: #b03a2e; }
