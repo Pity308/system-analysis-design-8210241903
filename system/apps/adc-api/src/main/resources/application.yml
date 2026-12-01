@@ -38,7 +38,7 @@ adc:
     app-id: ""
     app-secret: ""
     # 2026-11-24 已轮换为生产随机值；上云时由 .env 的 ADC_WX_TOKEN_SECRET 覆盖。
-    token-secret: "4ffdc1bcc6f4c2940d05986c5f4b642c98d69eaddf63e4cdb703b56b98b298f2"
+    token-secret: "${ADC_XXX_TOKEN_SECRET:?请在 .env 设置}"
     token-ttl-seconds: 604800
     # 课程演示账号：小程序「我的」页可以不走微信授权，直接用这组口令进演示档案。
     # 正式上线把它设成 false（或改掉口令），患者端就只剩微信登录这一条路。
@@ -57,7 +57,7 @@ adc:
   # 员工登录态（12 小时）。密钥与患者端分开，一条请求只能过其中一道闸。
   auth:
     # 2026-11-24 已轮换为生产随机值；上云时由 .env 的 ADC_AUTH_TOKEN_SECRET 覆盖。
-    token-secret: "5505c7643aef7e205633f50479c15c90afa63356c8e8aeb7a7fbbe1e6ce7126a"
+    token-secret: "${ADC_XXX_TOKEN_SECRET:?请在 .env 设置}"
     token-ttl-seconds: 43200
   # 后台批处理（报告图 14 说明：逾期未到诊判定不占窗体，由时间触发）
   jobs:
