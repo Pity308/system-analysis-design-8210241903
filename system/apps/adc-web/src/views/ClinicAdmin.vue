@@ -37,7 +37,9 @@ const form = reactive({
 onMounted(load)
 
 async function load() {
-  rows.value = await api.clinics()
+  // 只列营业门店：停业/筹备的店不再对外接诊，留在清单里只会让总部误以为还能排班。
+  // 历史单据与报表仍按 clinic_id 关联，查得到这些店，不受这里过滤影响。
+  rows.value = (await api.clinics()).filter((c) => c.status === '营业')
   // 默认打开第一家：右栏不留空，也省一次点击
   if (!editing.value && !creating.value && rows.value.length) startEdit(rows.value[0])
 }
@@ -53,7 +55,8 @@ function reset() {
   form.areaSqm = ''
   form.openDate = ''
   form.chairCount = ''
-  form.status = '筹备'
+  // 清单只列营业门店，新建默认给“营业”，否则刚建完就看不见，像没保存成功
+  form.status = '营业'
 }
 
 function startCreate() {
@@ -110,6 +113,7 @@ async function save() {
     if (creating.value) {
       const created = await api.createClinic(body())
       okMsg.value = `已新建“${created.clinicName}”（代码 ${created.clinicCode}，状态 ${created.status}）`
+        + (created.status === '营业' ? '' : '；该门店不在营业清单中')
       creating.value = false
       startEdit(created)
     } else if (editing.value) {
@@ -132,11 +136,10 @@ async function toggle(c: Clinic) {
   try {
     await api.setClinicStatus(c.clinicId, next)
     okMsg.value = `${c.clinicName} 已改为“${next}”`
+      + (next === '营业' ? '' : '，已从营业清单中移除')
+    // 右栏原来停在这家店，改完它已经不在清单里，清掉让 list 自动选中第一家
+    editing.value = null
     await load()
-    if (editing.value?.clinicId === c.clinicId) {
-      const again = rows.value.find((r) => r.clinicId === c.clinicId)
-      if (again) startEdit(again)
-    }
   } catch (e) {
     err.value = e instanceof ApiError ? e.message : String(e)
   }
@@ -156,7 +159,7 @@ async function toggle(c: Clinic) {
     <div class="card">
       <div class="card-title">
         诊所清单
-        <span class="hint">共 {{ rows.length }} 家 · 代码用于拼接业务单号，不随改名变化</span>
+        <span class="hint">共 {{ rows.length }} 家营业中（停业门店不展示）</span>
       </div>
       <table class="data">
         <thead>
@@ -181,7 +184,12 @@ async function toggle(c: Clinic) {
               </span>
             </td>
             <td class="right" @click.stop>
-              <button class="btn sm" :disabled="busy || c.status === '关闭'" @click="toggle(c)">
+              <button
+                class="btn sm"
+                :disabled="busy || c.status === '关闭' || rows.length <= 1"
+                :title="rows.length <= 1 ? '至少保留一家营业门店，否则患者无法预约' : ''"
+                @click="toggle(c)"
+              >
                 {{ c.status === '营业' ? '置为筹备' : '恢复营业' }}
               </button>
             </td>
