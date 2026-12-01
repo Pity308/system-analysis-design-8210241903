@@ -99,6 +99,12 @@ const identityNames: Record<string, string> = {
   hq: '总部管理者',
 }
 
+/** 演示身份标签：牙医视角下带上当前医生名字，否则三个医生看起来像同一个人。 */
+function identityLabel(key: string) {
+  if (key === 'dentist' && session.dentistName) return '牙医·' + session.dentistName
+  return identityNames[key]
+}
+
 function switchIdentity(key: string) {
   switchWs(key)
   // 切到牙医视角时给一个真实的接诊牙医，避免「当前牙医：」空白
@@ -143,7 +149,7 @@ function switchDentist(id: number) {
           :class="{ active: activeWs === w.key }"
           @click="session.demoMode ? switchIdentity(w.key) : switchWs(w.key)"
         >
-          {{ session.demoMode ? identityNames[w.key] : w.name }}
+          {{ session.demoMode ? identityLabel(w.key) : w.name }}
         </button>
       </div>
 
@@ -163,7 +169,7 @@ function switchDentist(id: number) {
 
         <span class="who" v-if="session.profile">
           <b>{{ session.profile.fullName }}</b>
-          <em v-if="session.demoMode">当前视角：{{ identityNames[activeWs] }}（演示）</em>
+          <em v-if="session.demoMode">当前视角：{{ identityLabel(activeWs) }}（演示）</em>
           <em v-else>{{ session.profile.roleName }}<template v-if="session.profile.clinicName"> · {{ session.profile.clinicName }}</template></em>
         </span>
         <button class="btn-mini" @click="signOut">退出</button>

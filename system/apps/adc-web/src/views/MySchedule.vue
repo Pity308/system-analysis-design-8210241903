@@ -87,22 +87,28 @@ async function loadDoctors() {
   if (isDentist.value) return
   try {
     doctors.value = await api.dentistCards()
-    if (doctors.value.length) {
-      const saved = Number(localStorage.getItem('adc_myschedule_doctor') || 0)
-      const hit = doctors.value.find((d) => d.employeeId === saved)
-      pickedDoctor.value = (hit || doctors.value[0]).employeeId
-      localStorage.setItem('adc_myschedule_doctor', String(pickedDoctor.value))
-    }
+    if (!doctors.value.length) return
+    // 优先沿用顶栏「演示身份」里那位医生，其次是上次选的，最后取第一位。
+    // 三者必须一致，否则切了身份却还在看别人的患者。
+    const preferred = session.dentistId
+      || Number(localStorage.getItem('adc_myschedule_doctor') || 0)
+    const hit = doctors.value.find((d) => d.employeeId === preferred)
+    setDoctor(hit || doctors.value[0], false)
   } catch {
     doctors.value = []
   }
 }
 
-function pickDoctor(e: Event) {
-  const id = Number((e.target as HTMLSelectElement).value)
-  pickedDoctor.value = id
-  localStorage.setItem('adc_myschedule_doctor', String(id))
-  load()
+function setDoctor(d: DentistCard, reload = true) {
+  pickedDoctor.value = d.employeeId
+  session.dentistId = d.employeeId
+  session.dentistName = d.fullName
+  localStorage.setItem('adc_myschedule_doctor', String(d.employeeId))
+  if (reload) load()
+}
+
+function pickDoctor(d: DentistCard) {
+  setDoctor(d)
 }
 
 onMounted(async () => {
@@ -114,15 +120,22 @@ onMounted(async () => {
 <template>
   <div class="page-head">
     <h2>我的预约</h2>
-    <span class="sub">未来 {{ days }} 天 · 只显示该医生本人接诊的预约</span>
-    <div v-if="!isDentist && doctors.length" class="who-pick">
-      <label>查看医生</label>
-      <select :value="pickedDoctor || ''" @change="pickDoctor">
-        <option v-for="d in doctors" :key="d.employeeId" :value="d.employeeId">
-          {{ d.fullName }} · {{ d.title }}
-        </option>
-      </select>
-    </div>
+    <span class="sub">
+      {{ isDentist ? '未来 ' + days + ' 天 · 只显示你本人接诊的预约' : '未来 ' + days + ' 天 · 每位医生只看到自己的患者' }}
+    </span>
+  </div>
+
+  <!-- 总部（演示）视角：直接点医生名切换，比藏在角落的下拉清楚 -->
+  <div v-if="!isDentist && doctors.length" class="picker">
+    <span class="picker-label">查看哪位医生</span>
+    <button
+      v-for="d in doctors" :key="d.employeeId"
+      class="picker-btn" :class="{ on: pickedDoctor === d.employeeId }"
+      @click="pickDoctor(d)"
+    >
+      {{ d.fullName }}
+      <em>{{ d.title }}</em>
+    </button>
   </div>
 
   <div v-if="err" class="notice error">{{ err }}</div>
@@ -165,15 +178,24 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.who-pick {
-  margin-left: auto; flex: 0 0 auto;
-  display: flex; align-items: center; gap: 8px;
+.picker {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 14px;
 }
-.who-pick label { font-size: 12px; color: var(--ink-3, #8493a6); white-space: nowrap; }
-.who-pick select {
-  padding: 6px 10px; border: 1px solid #cfdcea; border-radius: 8px;
-  font-size: 12.5px; background: #fff; color: #1a2738;
+.picker-label { font-size: 12.5px; color: var(--ink-3, #8493a6); margin-right: 2px; }
+.picker-btn {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 8px 16px; border-radius: 20px; cursor: pointer;
+  border: 1px solid #d7e3ef; background: #fff; color: #1a2738;
+  font-size: 13.5px; transition: .15s;
 }
+.picker-btn em { font-style: normal; font-size: 11px; color: #8493a6; }
+.picker-btn:hover { border-color: #2f7cc4; }
+.picker-btn.on {
+  background: linear-gradient(120deg, #2f7cc4, #0e9f8a);
+  border-color: transparent; color: #fff;
+}
+.picker-btn.on em { color: rgba(255,255,255,.78); }
 
 .board {
   background: var(--card, #fff);

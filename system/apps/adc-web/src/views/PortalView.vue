@@ -173,7 +173,6 @@ const cityText = computed(() => Array.from(new Set(openClinics.value.map((c) => 
     <section id="doctors" class="sec alt">
       <div class="sec-in">
         <h2>医生团队</h2>
-        <p class="lead narrow">点开每位医生可以看到完整履历与擅长方向；预约时按时段选择，就是指定这位医生接诊。</p>
         <div class="docs">
           <article v-for="d in doctors" :key="d.employeeId" class="doc">
             <img :src="d.avatarPath" :alt="d.fullName" />
