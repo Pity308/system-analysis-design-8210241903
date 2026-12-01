@@ -10,6 +10,7 @@ import {
 } from '../api'
 import EmptyState from '../components/EmptyState.vue'
 import ToothChart from '../components/ToothChart.vue'
+import DentistSwitch from '../components/DentistSwitch.vue'
 import { session } from '../stores/session'
 
 const items = ref<TreatmentItem[]>([])
@@ -178,6 +179,8 @@ function pickTooth(code: string) {
     <h2>到诊与治疗</h2>
     <span class="sub">UC-03 · 当前牙医：{{ session.dentistName }} · 单价来自目录、界面不可编辑</span>
   </div>
+
+  <DentistSwitch @change="loadPending" />
 
   <div v-if="err" class="notice error">{{ err }}</div>
   <div v-if="okMsg" class="notice ok">{{ okMsg }}</div>
