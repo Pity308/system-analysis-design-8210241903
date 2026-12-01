@@ -54,12 +54,12 @@ const processSteps = [
   { n: '04', t: '结算与复诊', d: '治疗结束在前台结算，费用明细可在小程序「账单」随时查看，按医嘱复诊。' },
 ]
 
-const stats = [
+const stats = computed(() => [
   { v: '12.6万', u: '累计接诊人次' },
   { v: '98.6%', u: '患者满意度' },
   { v: '99.2%', u: '种植五年存留率' },
-  { v: '3', u: '广州直营门诊' },
-]
+  { v: String(openClinics.value.length || 1), u: '直营门诊' },
+])
 
 const today = new Date()
 const year = today.getFullYear()
@@ -145,9 +145,9 @@ const cityText = computed(() => Array.from(new Set(openClinics.value.map((c) => 
         <div>
           <h2>一家把「不做」也讲清楚的牙科</h2>
           <p class="lead">
-            安德鲁牙科连锁 2014 年在广州开出第一家门诊，目前在 {{ cityText || '广州' }} 共
-            {{ openClinics.length || 3 }} 家门店。我们做种植、修复、牙体牙髓与儿童齿科，
-            不接美容院的“快速美白”，也不做没必要的拔牙。
+            安德鲁牙科连锁 2014 年在广州开出第一家门诊，目前设有
+            {{ openClinics.length || 1 }} 家直营门诊<template v-if="openClinics.length === 1">（{{ cityText || '广州' }}·天河店）</template>。
+            我们做种植、修复、牙体牙髓与儿童齿科，不接美容院的“快速美白”，也不做没必要的拔牙。
           </p>
           <p class="lead">
             每位患者初诊都会先做完整检查，医生把问题、几种方案和各自的花费讲明白，
@@ -158,7 +158,7 @@ const cityText = computed(() => Array.from(new Set(openClinics.value.map((c) => 
             <span>✓ 一人一诊室</span>
             <span>✓ 器械独立灭菌</span>
           </div>
-          <p class="scope">线上预约目前开放广州天河店；其余门店可致电 020-8888 6688，由前台安排。</p>
+
         </div>
         <div class="stats">
           <div v-for="s in stats" :key="s.u" class="stat">
@@ -245,7 +245,7 @@ const cityText = computed(() => Array.from(new Set(openClinics.value.map((c) => 
       <div class="ftr-in">
         <div>
           <b>安德鲁牙科连锁 · ADC DENTAL</b>
-          <p>天河店 天河路 208 号 3 层 · 越秀店 中山五路 68 号 · 番禺店 市桥光明北路 12 号</p>
+          <p>广州天河店 · 天河区体育东路 88 号 · 020-8888 6688</p>
         </div>
         <div class="ftr-right">
           <p>预约电话 <b>020-8888 6688</b></p>
