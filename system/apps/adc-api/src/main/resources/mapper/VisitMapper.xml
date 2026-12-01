@@ -67,6 +67,13 @@
         WHERE v.appointment_id = #{appointmentId}
     </select>
 
+    <select id="findByPatient" resultMap="visitMap">
+        SELECT <include refid="joinCols"/>
+        FROM visit v <include refid="joins"/>
+        WHERE v.patient_id = #{patientId}
+        ORDER BY v.arrival_time DESC
+    </select>
+
     <select id="findByDentistAndDate" resultMap="visitMap">
         SELECT <include refid="joinCols"/>
         FROM visit v <include refid="joins"/>

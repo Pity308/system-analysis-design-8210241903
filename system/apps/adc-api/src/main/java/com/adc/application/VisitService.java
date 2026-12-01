@@ -56,6 +56,19 @@ public class VisitService {
 
     /** 开始就诊：来自当日预约，或未预约的散客。 */
     @Transactional
+    /**
+     * 患者就诊历史（含治疗明细）。
+     * <p>谁能看到它由调用方按角色把关：患者端按 openid 取自己，牙医端只放行 DENTIST。
+     * 明细逐条查（一次几十条），没做批量——真到几千条再换一次 join 取回。
+     */
+    public List<Visit> patientHistory(Integer patientId) {
+        List<Visit> list = visits.findByPatient(patientId);
+        for (Visit v : list) {
+            v.setTreatments(visits.findTreatments(v.getVisitId()));
+        }
+        return list;
+    }
+
     public Visit start(VisitStartRequest req) {
         Visit v = new Visit();
         v.setStatus(Visit.IN_PROGRESS);

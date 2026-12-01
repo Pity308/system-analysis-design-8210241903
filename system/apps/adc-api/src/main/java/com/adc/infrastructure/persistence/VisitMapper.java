@@ -32,6 +32,9 @@ public interface VisitMapper {
 
     List<VisitTreatment> findTreatments(@Param("visitId") Integer visitId);
 
+    /** 某患者的全部就诊，按到诊时间倒序；患者端与牙医端共用。 */
+    List<Visit> findByPatient(@Param("patientId") Integer patientId);
+
     int insert(Visit visit);
 
     int insertTreatment(VisitTreatment t);

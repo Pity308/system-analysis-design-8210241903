@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.adc.application.PatientRegistrationService;
+import com.adc.application.VisitService;
 import com.adc.common.ApiException;
 import com.adc.config.RequireRole;
 import com.adc.domain.model.Allergen;
 import com.adc.domain.model.Patient;
+import com.adc.domain.model.Visit;
 import com.adc.domain.model.UserAccount;
 import com.adc.infrastructure.persistence.PatientMapper;
 import com.adc.web.dto.PatientCreateRequest;
@@ -38,10 +40,13 @@ public class PatientController {
 
     private final PatientRegistrationService registration;
     private final PatientMapper patients;
+    private final VisitService visits;
 
-    public PatientController(PatientRegistrationService registration, PatientMapper patients) {
+    public PatientController(PatientRegistrationService registration, PatientMapper patients,
+                             VisitService visits) {
         this.registration = registration;
         this.patients = patients;
+        this.visits = visits;
     }
 
     /** 建档：成功返回 201 与患者完整档案（含过敏症）。 */
@@ -68,6 +73,19 @@ public class PatientController {
     }
 
     /** 过敏症字典：建档窗体里“逐项登记”用的选项来源。 */
+    /**
+     * 患者就诊记录（含诊断、治疗明细、金额）。
+     *
+     * <p>权限按需求收窄：<b>只有接诊牙医与患者本人</b>能看。患者本人走 /api/wx/visits，
+     * 这里只放 DENTIST 与 ADMIN（总部在课程演示里需要演示这条链路）。
+     * 前台即使能查档案，也不给看病史——前台要的是"谁来、什么时候来"，不是"他得了什么病"。
+     */
+    @RequireRole({UserAccount.ROLE_DENTIST, UserAccount.ROLE_ADMIN})
+    @GetMapping("/patients/{id}/visits")
+    public List<Visit> patientVisits(@PathVariable Integer id) {
+        return visits.patientHistory(id);
+    }
+
     @GetMapping("/allergens")
     public List<Allergen> allergens() {
         return registration.allergenDictList();

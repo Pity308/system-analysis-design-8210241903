@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.adc.common.ApiException;
 import com.adc.application.PatientSelfService;
 import com.adc.application.StatementService;
+import com.adc.application.VisitService;
 import com.adc.application.WxAuthService;
 import com.adc.application.WxTokenService;
 import com.adc.application.dto.AppointmentResult;
@@ -22,6 +23,7 @@ import com.adc.application.dto.DentistCard;
 import com.adc.config.WxAuthInterceptor;
 import com.adc.domain.model.Appointment;
 import com.adc.domain.model.Patient;
+import com.adc.domain.model.Visit;
 import com.adc.domain.model.Statement;
 import com.adc.infrastructure.persistence.DirectoryMapper;
 import com.adc.web.dto.WxBindRequest;
@@ -49,6 +51,7 @@ public class WxController {
     private final PatientSelfService self;
     private final DirectoryMapper directory;
     private final StatementService statements;
+    private final VisitService visits;
 
     private final boolean demoEnabled;
     private final String demoUsername;
@@ -57,6 +60,7 @@ public class WxController {
 
     public WxController(WxAuthService auth, WxTokenService tokens, PatientSelfService self,
                         DirectoryMapper directory, StatementService statements,
+                        VisitService visits,
                         @Value("${adc.wx.demo-enabled:false}") boolean demoEnabled,
                         @Value("${adc.wx.demo-username:demo}") String demoUsername,
                         @Value("${adc.wx.demo-password:}") String demoPassword,
@@ -66,6 +70,7 @@ public class WxController {
         this.self = self;
         this.directory = directory;
         this.statements = statements;
+        this.visits = visits;
         this.demoEnabled = demoEnabled;
         this.demoUsername = demoUsername;
         this.demoPassword = demoPassword;
@@ -160,6 +165,20 @@ public class WxController {
             return List.of();
         }
         return statements.ofPatient(patient.getPatientId());
+    }
+
+    /**
+     * 我的就诊记录：只返回票里那位患者的，按时间倒序。
+     * 未建档返回空列表——首屏有个 tab 挂着，报错会被当成系统坏了。
+     */
+    @GetMapping("/visits")
+    public List<Visit> myVisits(
+            @RequestAttribute(WxAuthInterceptor.OPENID_ATTR) String openid) {
+        Patient patient = self.currentPatient(openid);
+        if (patient == null) {
+            return List.of();
+        }
+        return visits.patientHistory(patient.getPatientId());
     }
 
     /** 第 3~5 步：提交自助预约，渠道固定“小程序”。 */
