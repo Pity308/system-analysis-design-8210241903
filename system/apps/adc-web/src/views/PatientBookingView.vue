@@ -28,8 +28,34 @@ const form = reactive({
   start: '',
   fullName: '',
   gender: '女',
-  phone: ''
+  phone: '',
+  smsCode: ''
 })
+
+const codeState = reactive({ sending: false, left: 0, demoCode: '', err: '' })
+let timer: number | undefined
+
+const phoneOk = computed(() => /^1[3-9]\d{9}$/.test(form.phone.trim()))
+
+async function sendCode() {
+  if (!phoneOk.value || codeState.sending || codeState.left > 0) return
+  codeState.sending = true
+  codeState.err = ''
+  try {
+    const res = await api.sendSmsCode(form.phone.trim())
+    codeState.demoCode = res.code || ''
+    codeState.left = 60
+    if (timer) window.clearInterval(timer)
+    timer = window.setInterval(() => {
+      codeState.left -= 1
+      if (codeState.left <= 0 && timer) { window.clearInterval(timer); timer = undefined }
+    }, 1000)
+  } catch (e) {
+    codeState.err = e instanceof ApiError ? e.message : String(e)
+  } finally {
+    codeState.sending = false
+  }
+}
 
 function ymd(d: Date) {
   const p = (n: number) => String(n).padStart(2, '0')
@@ -114,7 +140,8 @@ async function submit() {
   err.value = ''
   if (!picked.value) { err.value = '请先选择医生与时段'; return }
   if (!form.fullName.trim()) { err.value = '请填写姓名'; return }
-  if (!/^1[3-9]\d{9}$/.test(form.phone.trim())) { err.value = '请填写 11 位手机号'; return }
+  if (!phoneOk.value) { err.value = '请填写 11 位手机号'; return }
+  if (!/^\d{4,6}$/.test(form.smsCode.trim())) { err.value = '请填写短信验证码'; return }
 
   submitting.value = true
   try {
@@ -122,6 +149,7 @@ async function submit() {
       fullName: form.fullName.trim(),
       gender: form.gender,
       phone: form.phone.trim(),
+      smsCode: form.smsCode.trim(),
       clinicId: form.clinicId,
       employeeId: form.employeeId,
       appointmentTime: form.start,
@@ -235,6 +263,22 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
             </label>
             <label>手机号<input v-model="form.phone" placeholder="11 位手机号" maxlength="11" /></label>
           </div>
+
+          <div class="sms">
+            <label class="sms-label">短信验证码
+              <span class="sms-box">
+                <input v-model="form.smsCode" maxlength="6" placeholder="6 位数字" />
+                <button class="sms-btn" :disabled="!phoneOk || codeState.left > 0 || codeState.sending" @click="sendCode">
+                  {{ codeState.left > 0 ? codeState.left + ' 秒后重发' : (codeState.sending ? '发送中…' : '获取验证码') }}
+                </button>
+              </span>
+            </label>
+            <p v-if="codeState.demoCode" class="sms-demo">
+              演示模式：验证码 <b>{{ codeState.demoCode }}</b>（正式环境会发送到手机短信）
+            </p>
+            <p v-if="codeState.err" class="sms-err">{{ codeState.err }}</p>
+          </div>
+
           <p class="hint">手机号用于建立就诊档案与到店核对；已有档案会自动复用，不会重复建档。</p>
         </section>
 
@@ -324,6 +368,21 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
 
 .form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .form label { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: #4d5e73; }
+.sms { margin-top: 14px; }
+.sms-label { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: #4d5e73; }
+.sms-box { display: flex; gap: 10px; }
+.sms-box input {
+  flex: 1; padding: 9px 12px; border: 1px solid #cfdcea; border-radius: 8px; font-size: 13px;
+}
+.sms-btn {
+  flex: 0 0 auto; padding: 0 16px; border-radius: 8px; cursor: pointer;
+  border: 1px solid #bcd7ef; background: #f2f8fe; color: #1a5488; font-size: 12.5px;
+}
+.sms-btn:disabled { opacity: .55; cursor: default; }
+.sms-demo { margin: 10px 0 0; font-size: 12.5px; color: #0b6b5c; }
+.sms-demo b { letter-spacing: 2px; font-size: 14px; }
+.sms-err { margin: 8px 0 0; font-size: 12px; color: #b03a2e; }
+
 .form input, .form select {
   padding: 9px 12px; border: 1px solid #cfdcea; border-radius: 8px; font-size: 13px; background: #fff;
 }

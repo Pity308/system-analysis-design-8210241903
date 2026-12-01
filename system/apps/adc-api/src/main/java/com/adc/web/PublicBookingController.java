@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.adc.application.AppointmentService;
 import com.adc.application.PatientRegistrationService;
+import com.adc.application.SmsCodeService;
 import com.adc.application.dto.AppointmentResult;
 import com.adc.common.ApiException;
 import com.adc.config.PublicApi;
@@ -49,15 +50,18 @@ public class PublicBookingController {
     private final PatientRegistrationService registration;
     private final AppointmentService appointments;
     private final com.adc.infrastructure.persistence.DirectoryMapper directory;
+    private final SmsCodeService smsCodes;
 
     public PublicBookingController(PatientMapper patients,
                                    PatientRegistrationService registration,
                                    AppointmentService appointments,
-                                   com.adc.infrastructure.persistence.DirectoryMapper directory) {
+                                   com.adc.infrastructure.persistence.DirectoryMapper directory,
+                                   SmsCodeService smsCodes) {
         this.patients = patients;
         this.registration = registration;
         this.appointments = appointments;
         this.directory = directory;
+        this.smsCodes = smsCodes;
     }
 
     /**
@@ -69,9 +73,21 @@ public class PublicBookingController {
         return directory.findDentistCards(null);
     }
 
+    /**
+     * 获取短信验证码。
+     * <p>演示实现：直接把码回显（demo=true），前端提示"演示验证码"；
+     * 接入真实短信后关掉 adc.sms.demo-enabled，这里只返回 sent 状态。
+     */
+    @PostMapping("/sms-code")
+    public SmsCodeService.Issued smsCode(@Valid @RequestBody SmsCodeRequest req) {
+        return smsCodes.issue(req.phone());
+    }
+
     /** 官网提交预约：没有档案就先建一份，然后按「网站」渠道下单。 */
     @PostMapping("/appointments")
     public AppointmentResult book(@Valid @RequestBody WebBookRequest req) {
+        // 先验码再建档：避免有人拿错误验证码刷出一堆患者档案
+        smsCodes.verify(req.phone(), req.smsCode());
         Patient patient = resolvePatient(req);
         AppointmentCreateRequest create = new AppointmentCreateRequest(
                 patient.getPatientId(),
@@ -116,6 +132,14 @@ public class PublicBookingController {
         }
     }
 
+    /** 发码入参。 */
+    public record SmsCodeRequest(
+            @NotBlank(message = "请填写手机号")
+            @Pattern(regexp = "^1[3-9]\\d{9}$", message = "请填写 11 位手机号")
+            String phone
+    ) {
+    }
+
     /** 官网预约入参：患者信息 + 就诊意向，字段与小程序端保持同一套口径。 */
     public record WebBookRequest(
             @NotBlank(message = "请填写姓名")
@@ -135,6 +159,10 @@ public class PublicBookingController {
 
             @NotNull(message = "请选择接诊牙医")
             Integer employeeId,
+
+            @NotBlank(message = "请填写短信验证码")
+            @Pattern(regexp = "^\\d{4,6}$", message = "验证码格式不正确")
+            String smsCode,
 
             @NotNull(message = "请选择就诊时间")
             LocalDateTime appointmentTime,

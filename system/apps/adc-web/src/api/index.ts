@@ -311,12 +311,16 @@ export const api = {
 
   // ---- 官网（公开，不需要登录） ----
   publicDentists: () => http.get<DentistCard[]>('/public/dentists'),
+  /** 演示实现：返回体里带 code 时直接显示给用户，正式环境为 null。 */
+  sendSmsCode: (phone: string) =>
+    http.post<{ code: string | null; ttlSeconds: number; demo: boolean }>('/public/sms-code', { phone }),
   publicBook: (body: {
     fullName: string
     gender: string
     phone: string
     clinicId: number
     employeeId: number
+    smsCode: string
     appointmentTime: string
     expectedMinutes?: number
     treatmentItemIds: number[]

@@ -47,15 +47,18 @@ public class PatientSelfService {
     private final AppointmentMapper appointmentMapper;
     private final AppointmentService appointments;
     private final StatementMapper statements;
+    private final SmsCodeService smsCodes;
 
     public PatientSelfService(PatientMapper patients,
                               AppointmentMapper appointmentMapper,
                               AppointmentService appointments,
-                              StatementMapper statements) {
+                              StatementMapper statements,
+                              SmsCodeService smsCodes) {
         this.patients = patients;
         this.appointmentMapper = appointmentMapper;
         this.appointments = appointments;
         this.statements = statements;
+        this.smsCodes = smsCodes;
     }
 
     // ------------------------------------------------------------------
@@ -89,6 +92,8 @@ public class PatientSelfService {
      */
     @Transactional
     public Patient bind(String openid, WxBindRequest req) {
+        // 验码在建档之前：错误验证码连档案都不该建出来
+        smsCodes.verify(req.phone(), req.smsCode());
         Patient bound = patients.findByOpenid(openid);
         if (bound != null) {
             return withAllergies(bound);

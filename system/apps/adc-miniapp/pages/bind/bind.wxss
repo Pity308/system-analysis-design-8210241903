@@ -21,3 +21,18 @@ button.btn {
 button.btn::after {
   border: 0;
 }
+
+/* ---------------- 短信验证码 ---------------- */
+.sms-row { display: flex; align-items: center; }
+.sms-input { flex: 1; }
+.sms-btn {
+  flex: 0 0 auto; margin-left: 16rpx; padding: 0 22rpx;
+  height: 84rpx; line-height: 84rpx;
+  border-radius: 12rpx; font-size: 24rpx;
+  color: #1a5488; background: #f2f8fe; border: 1rpx solid #bcd7ef;
+  text-align: center;
+}
+.sms-btn.off { color: #98a5b5; background: #f3f5f9; border-color: #e2e8f0; }
+.sms-demo {
+  margin-top: 12rpx; font-size: 21rpx; line-height: 1.6; color: #0b6b5c;
+}

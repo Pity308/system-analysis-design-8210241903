@@ -28,6 +28,11 @@ public record WxBindRequest(
 
         @NotBlank(message = "手机号不能为空")
         @Pattern(regexp = "1\\d{10}", message = "请输入 11 位手机号")
-        String phone
+        String phone,
+
+        /** 短信验证码：防止随手填一个别人的号码就把档案绑走。 */
+        @NotBlank(message = "请填写短信验证码")
+        @Pattern(regexp = "^\\d{4,6}$", message = "验证码格式不正确")
+        String smsCode
 ) {
 }

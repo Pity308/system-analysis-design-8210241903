@@ -47,6 +47,13 @@ adc:
     demo-password: "123456"
     # 演示档案的固定 openid，与 V14 迁移里那条患者记录对应；真实患者不会撞上这个值。
     demo-openid: demo-openid-adc
+  # 手机验证码（演示实现）：没有接真实短信通道，签发后直接把码回显给前端。
+  # 接入短信服务商后把 demo-enabled 设为 false，并在 SmsCodeService.issue 里补发送调用。
+  sms:
+    demo-enabled: true
+    demo-code: "123456"
+    ttl-seconds: 300
+    resend-seconds: 60
   # 员工登录态（12 小时）。密钥与患者端分开，一条请求只能过其中一道闸。
   auth:
     # 2026-11-24 已轮换为生产随机值；上云时由 .env 的 ADC_AUTH_TOKEN_SECRET 覆盖。

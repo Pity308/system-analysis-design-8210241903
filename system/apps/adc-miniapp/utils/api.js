@@ -176,7 +176,16 @@ module.exports = {
       })
   },
 
+  /**
+   * 获取短信验证码（演示实现，公开接口）。
+   * 返回体里带 code 表示前端可以直接显示；正式环境为 null，走真实短信。
+   */
+  sendSmsCode: function (phone) {
+    return raw('/api/public/sms-code', 'POST', { phone: phone }, '')
+  },
+
   /** 当前档案；bound=false 表示还没绑定。 */
+
   me: function () {
     return request('/api/wx/me', 'GET')
   },

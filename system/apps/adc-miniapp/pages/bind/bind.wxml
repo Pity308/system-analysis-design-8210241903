@@ -40,6 +40,20 @@
              value="{{phone}}" data-key="phone" bindinput="onInput" maxlength="11" />
     </view>
 
+    <view class="field">
+      <view class="field-label">短信验证码<text class="req">*</text></view>
+      <view class="sms-row">
+        <input class="input sms-input" type="number" placeholder="6 位数字"
+               value="{{smsCode}}" data-key="smsCode" bindinput="onInput" maxlength="6" />
+        <view class="sms-btn {{codeLeft > 0 ? 'off' : ''}}" bindtap="sendCode">
+          {{codeLeft > 0 ? codeLeft + ' 秒后重发' : '获取验证码'}}
+        </view>
+      </view>
+      <view class="sms-demo" wx:if="{{demoCode}}">
+        演示模式：验证码 {{demoCode}}（正式环境会发送到手机短信）
+      </view>
+    </view>
+
     <button class="btn btn-primary" bindtap="submit" disabled="{{submitting}}">
       {{submitting ? '提交中…' : '保存并继续预约'}}
     </button>
