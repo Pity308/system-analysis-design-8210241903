@@ -89,6 +89,8 @@ function money(v: number) {
 }
 
 const openClinics = computed(() => clinics.value.filter((c) => c.status === '营业'))
+/** 门店分布按城市去重，别再写死“天河、越秀、番禺”——种子数据实际有 12 家。 */
+const cityText = computed(() => Array.from(new Set(openClinics.value.map((c) => c.city))).join('、'))
 </script>
 
 <template>
@@ -143,8 +145,8 @@ const openClinics = computed(() => clinics.value.filter((c) => c.status === '营
         <div>
           <h2>一家把「不做」也讲清楚的牙科</h2>
           <p class="lead">
-            安德鲁牙科连锁 2014 年在广州开出第一家门诊，目前在天河、越秀、番禺共有
-            {{ openClinics.length || 3 }} 家直营店。我们做种植、修复、牙体牙髓与儿童齿科，
+            安德鲁牙科连锁 2014 年在广州开出第一家门诊，目前在 {{ cityText || '广州' }} 共
+            {{ openClinics.length || 3 }} 家门店。我们做种植、修复、牙体牙髓与儿童齿科，
             不接美容院的“快速美白”，也不做没必要的拔牙。
           </p>
           <p class="lead">
@@ -156,6 +158,7 @@ const openClinics = computed(() => clinics.value.filter((c) => c.status === '营
             <span>✓ 一人一诊室</span>
             <span>✓ 器械独立灭菌</span>
           </div>
+          <p class="scope">线上预约目前开放广州天河店；其余门店可致电 020-8888 6688，由前台安排。</p>
         </div>
         <div class="stats">
           <div v-for="s in stats" :key="s.u" class="stat">
@@ -353,6 +356,7 @@ const openClinics = computed(() => clinics.value.filter((c) => c.status === '营
 .lead { font-size: 15px; line-height: 1.9; color: #4d5e73; margin: 0 0 14px; }
 .lead.narrow { max-width: 720px; }
 .badges { display: flex; gap: 18px; margin-top: 20px; font-size: 13px; color: #0e9f8a; }
+.scope { margin: 14px 0 0; font-size: 12.5px; color: #98a5b5; }
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .stat {

@@ -185,6 +185,8 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
             </button>
           </div>
 
+          <p class="hint scope">线上自助预约目前开放广州天河店；选择其他门店会提示无可约时段，请致电 020-8888 6688 由前台安排。</p>
+
           <div class="items">
             <button
               v-for="i in items" :key="i.itemId"
@@ -305,6 +307,7 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
 .date label { font-size: 13px; color: #4d5e73; }
 .date input { padding: 8px 12px; border: 1px solid #cfdcea; border-radius: 8px; font-size: 13px; }
 .hint { font-size: 12px; color: #98a5b5; }
+.scope { margin: 12px 0 0; line-height: 1.7; }
 
 .docs { display: grid; gap: 14px; }
 .doc { border: 1px solid #e8eef6; border-radius: 12px; padding: 16px 18px; }

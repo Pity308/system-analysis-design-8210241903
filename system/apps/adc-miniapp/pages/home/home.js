@@ -16,6 +16,7 @@ Page({
     bound: false,
     todayText: '',
     clinics: [],
+    clinicsTop: [],
     chairTotal: 0,
     docs: [],
     items: [],
@@ -44,7 +45,12 @@ Page({
       const open = (list || []).filter(function (c) { return c.status === '营业' })
       let chairs = 0
       open.forEach(function (c) { chairs += Number(c.chairCount || 0) })
-      that.setData({ clinics: open, chairTotal: chairs })
+      that.setData({
+        clinics: open,
+        // 12 家门店全列会把首页拉得很长，只展示前 3 家，其余用一句话带过
+        clinicsTop: open.slice(0, 3),
+        chairTotal: chairs
+      })
     }).catch(function () {})
 
     api.dentists().then(function (list) {

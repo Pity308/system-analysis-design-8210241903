@@ -52,9 +52,12 @@
       <view class="num"><b>{{items.length}}</b><text>项目</text></view>
     </view>
     <view class="clinics" wx:if="{{clinics.length}}">
-      <view class="clinic" wx:for="{{clinics}}" wx:key="clinicId">
+      <view class="clinic" wx:for="{{clinicsTop}}" wx:key="clinicId">
         <text class="clinic-name">{{item.clinicName}}</text>
         <text class="clinic-addr">{{item.city}} · {{item.address}}</text>
+      </view>
+      <view class="clinic-more" wx:if="{{clinics.length > clinicsTop.length}}">
+        另有 {{clinics.length - clinicsTop.length}} 家门店，可致电前台查询
       </view>
     </view>
   </view>
