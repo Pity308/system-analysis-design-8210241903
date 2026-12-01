@@ -140,11 +140,16 @@ async function loadHistory(patientId: number, name: string) {
   }
 }
 
+/** 从任意来源打开：待就诊列表、就诊中卡片都走这里。 */
+function openHistoryFor(patientId: number, name: string) {
+  histOpen.value = true
+  loadHistory(patientId, name)
+}
+
 function openHistory() {
   const p = patient.value
   if (!p) return
-  histOpen.value = true
-  loadHistory(p.patientId, p.fullName)
+  openHistoryFor(p.patientId, p.fullName)
 }
 
 async function searchWalkin() {
@@ -248,13 +253,16 @@ function pickTooth(code: string) {
             sub="前台在「到诊登记」把患者标记为已到诊后，这条预约就会出现在这里，点一条即可开始记录治疗。"
           />
           <table v-else class="data">
-            <thead><tr><th>时间</th><th>患者</th><th>电话</th><th>渠道</th></tr></thead>
+            <thead><tr><th>时间</th><th>患者</th><th>电话</th><th>渠道</th><th>病史</th></tr></thead>
             <tbody>
               <tr v-for="a in pendingAppointments" :key="a.appointmentId" class="clickable" @click="startFromAppointment(a)">
                 <td class="nowrap">{{ a.appointmentTime.slice(11, 16) }}</td>
                 <td>{{ a.patientName }}</td>
                 <td class="mono">{{ a.patientPhone }}</td>
                 <td><span class="tag gray">{{ a.channel }}</span></td>
+                <td @click.stop>
+                  <button class="btn sm ghost" @click="openHistoryFor(a.patientId, a.patientName)">查看</button>
+                </td>
               </tr>
             </tbody>
           </table>
