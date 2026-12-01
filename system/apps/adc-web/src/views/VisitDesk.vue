@@ -34,6 +34,15 @@ const allergyConfirmed = ref(false)
 
 const err = ref('')
 const okMsg = ref('')
+
+// 患者就诊记录（演示用）。默认看当前患者；没有记录时拉演示患者做示例，
+// 并在弹窗里明确标注"这是演示"，避免被误认为可以随便看任何人的病史。
+const histOpen = ref(false)
+const histLoading = ref(false)
+const histErr = ref('')
+const histRows = ref<any[]>([])
+const histWho = ref('')
+const histIsDemo = ref(false)
 const busy = ref(false)
 
 const quadrants = [
@@ -94,6 +103,48 @@ async function startFromAppointment(a: Appointment) {
   } finally {
     busy.value = false
   }
+}
+
+function money(v: number) {
+  return '¥' + Number(v || 0).toFixed(2)
+}
+
+function sumOf(v: any) {
+  return (v.treatments || []).reduce((s: number, t: any) => s + Number(t.subtotal || 0), 0)
+}
+
+/** 拉某位患者的就诊记录；没有就退回演示患者，做成"示例"。 */
+async function loadHistory(patientId: number, name: string) {
+  histErr.value = ''
+  histLoading.value = true
+  histIsDemo.value = false
+  histWho.value = name
+  try {
+    let rows = await api.patientVisits(patientId)
+    if (!rows.length) {
+      // 当前患者没记录：用演示手机号查一份档案，拉它的历史当示例
+      const demo = await api.patientByPhone('13900000000')
+      const hit = demo && demo.length ? demo[0] : null
+      if (hit) {
+        rows = await api.patientVisits(hit.patientId)
+        histWho.value = hit.fullName
+        histIsDemo.value = true
+      }
+    }
+    histRows.value = rows
+  } catch (e: any) {
+    histErr.value = e?.message || '就诊记录加载失败'
+    histRows.value = []
+  } finally {
+    histLoading.value = false
+  }
+}
+
+function openHistory() {
+  const p = patient.value
+  if (!p) return
+  histOpen.value = true
+  loadHistory(p.patientId, p.fullName)
 }
 
 async function searchWalkin() {
@@ -253,6 +304,9 @@ function pickTooth(code: string) {
             就诊 #{{ visit.visitId }} · {{ patient?.fullName }}
             <span class="tag" :class="visit.status === '已完成' ? 'green' : 'amber'">{{ visit.status }}</span>
             <span v-if="!visit.appointmentId" class="tag gray">散客</span>
+            <button class="btn sm ghost" style="margin-left: auto" @click="openHistory">
+              患者就诊记录
+            </button>
           </div>
 
           <div v-if="patient?.allergies?.length" class="notice warn">
@@ -400,4 +454,89 @@ function pickTooth(code: string) {
       </div>
     </div>
   </div>
+
+  <!-- 患者就诊记录（演示）：明确写出权限边界，避免被当成"谁都能查病史" -->
+  <div v-if="histOpen" class="mask" @click.self="histOpen = false">
+    <div class="hist-modal">
+      <div class="hist-head">
+        <h3>患者就诊记录</h3>
+        <button class="hist-close" @click="histOpen = false">×</button>
+      </div>
+
+      <div class="hist-warn">
+        <b>演示说明</b>：真实系统中，就诊记录<b>仅患者本人与其接诊牙医</b>可见，
+        前台与总部都无权查看。此处为课程演示而临时放开；上线前应关闭这个入口，
+        或改为"仅当该患者由当前医生接诊过"才可查看。
+      </div>
+
+      <div class="hist-sub">
+        患者：<b>{{ histWho }}</b>
+        <span v-if="histIsDemo" class="tag amber">当前患者无记录，以下为演示患者示例</span>
+      </div>
+
+      <div v-if="histErr" class="notice error">{{ histErr }}</div>
+      <div v-else-if="histLoading" class="notice">正在加载…</div>
+      <div v-else-if="!histRows.length" class="notice">该患者暂无就诊记录。</div>
+
+      <div v-else class="hist-list">
+        <div v-for="v in histRows" :key="v.visitId" class="hist-item">
+          <div class="hi-top">
+            <b>{{ (v.arrivalTime || '').replace('T', ' ').slice(0, 16) }}</b>
+            <span class="hi-dentist">{{ v.dentistName }} · {{ v.clinicName }}</span>
+            <span class="tag" :class="v.status === '已完成' ? 'green' : 'amber'">{{ v.status }}</span>
+          </div>
+          <div class="hi-line"><span>主诉</span>{{ v.chiefComplaint || '—' }}</div>
+          <div class="hi-line"><span>诊断</span>{{ v.diagnosis || '—' }}</div>
+          <div class="hi-items">
+            <div v-for="t in v.treatments || []" :key="t.treatmentId" class="hi-treat">
+              <span class="t-name">{{ t.itemName }}<em v-if="t.toothCode">（{{ t.toothCode }}）</em></span>
+              <span class="t-qty">×{{ t.quantity }}</span>
+              <span class="t-fee">{{ money(t.subtotal) }}</span>
+            </div>
+            <div v-if="!(v.treatments || []).length" class="hi-treat muted">未录入治疗项目</div>
+          </div>
+          <div class="hi-sum">本次合计 <b>{{ money(sumOf(v)) }}</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.mask {
+  position: fixed; inset: 0; z-index: 60; background: rgba(8, 26, 48, .45);
+  display: grid; place-items: center; padding: 24px;
+}
+.hist-modal {
+  width: 720px; max-width: 100%; max-height: 86vh; overflow: auto;
+  background: #fff; border-radius: 14px; padding: 22px 24px;
+  box-shadow: 0 18px 50px rgba(11, 35, 64, .25);
+}
+.hist-head { display: flex; align-items: center; }
+.hist-head h3 { margin: 0; font-size: 17px; color: #0b2340; }
+.hist-close {
+  margin-left: auto; border: 0; background: transparent; font-size: 24px;
+  color: #98a5b5; cursor: pointer; line-height: 1;
+}
+.hist-warn {
+  margin: 14px 0 16px; padding: 12px 14px; border-radius: 10px;
+  background: #fff8e6; border: 1px solid #f2dfae; color: #7a5a12;
+  font-size: 12.5px; line-height: 1.8;
+}
+.hist-sub { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #4d5e73; }
+.hist-list { margin-top: 12px; display: grid; gap: 12px; }
+.hist-item { border: 1px solid #e8eef6; border-radius: 10px; padding: 14px 16px; }
+.hi-top { display: flex; align-items: baseline; gap: 10px; }
+.hi-top b { font-size: 13.5px; color: #0b2340; font-variant-numeric: tabular-nums; }
+.hi-dentist { font-size: 12px; color: #8493a6; }
+.hi-top .tag { margin-left: auto; }
+.hi-line { margin-top: 8px; font-size: 12.5px; color: #1a2738; }
+.hi-line span { color: #8493a6; margin-right: 8px; }
+.hi-items { margin-top: 8px; border-top: 1px dashed #e8eef6; padding-top: 8px; }
+.hi-treat { display: flex; gap: 10px; font-size: 12.5px; padding: 3px 0; color: #1a2738; }
+.hi-treat .t-name { flex: 1; }
+.hi-treat .t-qty { color: #8493a6; }
+.hi-treat .t-fee { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+.hi-sum { margin-top: 8px; text-align: right; font-size: 12.5px; color: #4d5e73; }
+.hi-sum b { color: #c47b16; font-size: 14px; }
+</style>

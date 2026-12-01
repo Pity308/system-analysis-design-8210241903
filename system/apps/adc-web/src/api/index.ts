@@ -355,6 +355,8 @@ export const api = {
   patientByPhone: (phone: string) =>
     http.get<Patient[]>('/patients?phone=' + encodeURIComponent(phone)),
   patient: (id: number) => http.get<Patient>('/patients/' + id),
+  /** 患者就诊记录（含诊断、治疗明细）；仅牙医与总部可调，前台 403。 */
+  patientVisits: (id: number) => http.get<any[]>('/patients/' + id + '/visits'),
   createPatient: (body: any) => http.post<Patient>('/patients', body),
 
   availability: (params: {
