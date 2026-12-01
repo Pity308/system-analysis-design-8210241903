@@ -23,11 +23,13 @@ const navs: Record<string, { path: string; title: string; icon: string; hint: st
     { path: '/reception/schedule', title: '时间表', icon: '🗓️', hint: '视图' },
     { path: '/reception/dentist', title: '牙医名片', icon: '🪪', hint: 'UC-02' },
     { path: '/reception/arrival', title: '到诊登记', icon: '🪑', hint: 'UC-05' },
+    { path: '/reception/visits', title: '就诊流水', icon: '📄', hint: 'UC-04' },
     { path: '/reception/statement', title: '结算与收款', icon: '💳', hint: 'UC-04' },
   ],
   dentist: [
     { path: '/dentist/visit', title: '到诊与治疗', icon: '🦷', hint: 'UC-03' },
     { path: '/dentist/schedule', title: '我的预约', icon: '📋', hint: '未来 7 天' },
+    { path: '/dentist/records', title: '患者就诊记录', icon: '📖', hint: 'UC-03' },
   ],
   hq: [
     { path: '/hq/clinic', title: '诊所信息', icon: '🏥', hint: 'UC-07' },

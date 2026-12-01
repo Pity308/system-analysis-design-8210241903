@@ -29,11 +29,13 @@ const routes: RouteRecordRaw[] = [
   { path: '/reception/schedule', component: () => import('./views/ScheduleView.vue'), meta: { ws: 'reception', title: '时间表' } },
   { path: '/reception/dentist', component: () => import('./views/DentistRoster.vue'), meta: { ws: 'reception', title: '牙医名片' } },
   { path: '/reception/arrival', component: () => import('./views/ArrivalDesk.vue'), meta: { ws: 'reception', title: '到诊登记' } },
+  { path: '/reception/visits', component: () => import('./views/VisitLedger.vue'), meta: { ws: 'reception', title: '就诊流水' } },
   { path: '/reception/statement', component: () => import('./views/StatementDesk.vue'), meta: { ws: 'reception', title: '结算与收款' } },
 
   // 牙医工作台
   { path: '/dentist/visit', component: () => import('./views/VisitDesk.vue'), meta: { ws: 'dentist', title: '到诊与治疗' } },
   { path: '/dentist/schedule', component: () => import('./views/MySchedule.vue'), meta: { ws: 'dentist', title: '我的预约' } },
+  { path: '/dentist/records', component: () => import('./views/DentistRecords.vue'), meta: { ws: 'dentist', title: '患者就诊记录' } },
 
   // 总部工作台
   { path: '/hq/clinic', component: () => import('./views/ClinicAdmin.vue'), meta: { ws: 'hq', title: '诊所信息' } },

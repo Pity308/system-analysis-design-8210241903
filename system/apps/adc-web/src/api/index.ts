@@ -357,6 +357,12 @@ export const api = {
   patient: (id: number) => http.get<Patient>('/patients/' + id),
   /** 患者就诊记录（含诊断、治疗明细）；仅牙医与总部可调，前台 403。 */
   patientVisits: (id: number) => http.get<any[]>('/patients/' + id + '/visits'),
+  /** 前台就诊流水：只有时间、患者、诊所、金额。 */
+  visitLedger: (date: string, clinicId?: number) =>
+    http.get<any[]>('/visits/ledger?date=' + date + (clinicId ? '&clinicId=' + clinicId : '')),
+  /** 我接诊过的患者（牙医端左栏）。 */
+  dentistPatients: (employeeId?: number) =>
+    http.get<any[]>('/dentist/patients?days=90' + (employeeId ? '&employeeId=' + employeeId : '')),
   createPatient: (body: any) => http.post<Patient>('/patients', body),
 
   availability: (params: {
