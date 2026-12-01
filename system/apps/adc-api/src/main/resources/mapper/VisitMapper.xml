@@ -67,6 +67,38 @@
         WHERE v.appointment_id = #{appointmentId}
     </select>
 
+    <select id="findByDentistRange" resultMap="visitMap">
+        SELECT <include refid="joinCols"/>
+        FROM visit v <include refid="joins"/>
+        WHERE v.employee_id = #{employeeId}
+          AND v.arrival_time &gt;= #{from}
+          AND v.arrival_time &lt;  #{to}
+        ORDER BY v.arrival_time DESC
+    </select>
+
+    <!--
+      前台流水只出四列：时间、患者、诊所、金额。
+      金额是 visit_treatment 的 subtotal 求和，没开单也看得到"做了什么、值多少"，
+      但看不到是什么病——那属于病史，前台无权查看。
+    -->
+    <select id="findLedger" resultType="com.adc.application.dto.VisitLedgerRow">
+        SELECT v.arrival_time,
+               p.full_name AS patient_name,
+               c.clinic_name,
+               COALESCE(SUM(t.subtotal), 0) AS amount
+        FROM visit v
+        JOIN patient p ON p.patient_id = v.patient_id
+        JOIN clinic  c ON c.clinic_id  = v.clinic_id
+        LEFT JOIN visit_treatment t ON t.visit_id = v.visit_id
+        WHERE v.arrival_time &gt;= #{dayStart}
+          AND v.arrival_time &lt;  #{dayEnd}
+        <if test="clinicId != null">
+            AND v.clinic_id = #{clinicId}
+        </if>
+        GROUP BY v.visit_id, v.arrival_time, p.full_name, c.clinic_name
+        ORDER BY v.arrival_time
+    </select>
+
     <select id="findByPatient" resultMap="visitMap">
         SELECT <include refid="joinCols"/>
         FROM visit v <include refid="joins"/>

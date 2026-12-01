@@ -2,7 +2,10 @@ package com.adc.application;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -15,6 +18,8 @@ import com.adc.domain.model.Appointment;
 import com.adc.domain.model.Patient;
 import com.adc.domain.model.PatientAllergy;
 import com.adc.domain.model.TreatmentItem;
+import com.adc.application.dto.DentistPatientRow;
+import com.adc.application.dto.VisitLedgerRow;
 import com.adc.domain.model.Visit;
 import com.adc.domain.model.VisitTreatment;
 import com.adc.infrastructure.persistence.AppointmentMapper;
@@ -61,6 +66,43 @@ public class VisitService {
      * <p>谁能看到它由调用方按角色把关：患者端按 openid 取自己，牙医端只放行 DENTIST。
      * 明细逐条查（一次几十条），没做批量——真到几千条再换一次 join 取回。
      */
+    /**
+     * 前台就诊流水：某天（可限诊所）的到诊与金额。
+     * 只回时间、患者、诊所、金额四列，不含诊断——前台核对的是账，不是病。
+     */
+    public List<VisitLedgerRow> ledger(LocalDate date, Integer clinicId) {
+        LocalDateTime dayStart = date.atStartOfDay();
+        return visits.findLedger(dayStart, dayStart.plusDays(1), clinicId);
+    }
+
+    /**
+     * 我接诊过的患者（最近 N 天），按最近一次就诊倒序。
+     * <p>用就诊记录反推患者列表，而不是查全库患者：牙医没资格翻全院档案，
+     * 这里只会出现"确实由他看过的人"。
+     */
+    public List<DentistPatientRow> dentistPatients(Integer employeeId, int days) {
+        int span = Math.min(Math.max(days, 1), 365);
+        LocalDateTime to = LocalDateTime.now().plusDays(1);
+        LocalDateTime from = to.minusDays(span);
+        List<Visit> rows = visits.findByDentistRange(employeeId, from, to);
+
+        Map<Integer, DentistPatientRow> agg = new LinkedHashMap<>();
+        Map<Integer, Integer> counts = new LinkedHashMap<>();
+        for (Visit v : rows) {   // 已按时间倒序，先出现的就是最近一次
+            counts.merge(v.getPatientId(), 1, Integer::sum);
+            agg.putIfAbsent(v.getPatientId(),
+                    new DentistPatientRow(v.getPatientId(), v.getPatientName(), v.getPatientPhone(),
+                            v.getArrivalTime(), 0));
+        }
+        List<DentistPatientRow> out = new ArrayList<>();
+        for (Map.Entry<Integer, DentistPatientRow> e : agg.entrySet()) {
+            DentistPatientRow r = e.getValue();
+            out.add(new DentistPatientRow(r.patientId(), r.fullName(), r.phone(),
+                    r.lastVisit(), counts.getOrDefault(r.patientId(), 0)));
+        }
+        return out;
+    }
+
     public List<Visit> patientHistory(Integer patientId) {
         List<Visit> list = visits.findByPatient(patientId);
         for (Visit v : list) {

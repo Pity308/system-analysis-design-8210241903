@@ -7,6 +7,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.adc.application.dto.VisitLedgerRow;
 import com.adc.domain.model.Visit;
 import com.adc.domain.model.VisitTreatment;
 
@@ -34,6 +35,16 @@ public interface VisitMapper {
 
     /** 某患者的全部就诊，按到诊时间倒序；患者端与牙医端共用。 */
     List<Visit> findByPatient(@Param("patientId") Integer patientId);
+
+    /** 某牙医一段时间内的就诊（牙医端"我接诊过的患者"聚合用）。 */
+    List<Visit> findByDentistRange(@Param("employeeId") Integer employeeId,
+                                   @Param("from") LocalDateTime from,
+                                   @Param("to") LocalDateTime to);
+
+    /** 前台就诊流水：一天（可限诊所）的金额汇总，不含诊断与明细。 */
+    List<VisitLedgerRow> findLedger(@Param("dayStart") LocalDateTime dayStart,
+                                    @Param("dayEnd") LocalDateTime dayEnd,
+                                    @Param("clinicId") Integer clinicId);
 
     int insert(Visit visit);
 

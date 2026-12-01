@@ -1,5 +1,6 @@
 package com.adc.web;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -7,15 +8,20 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.adc.application.StaffPrincipal;
 import com.adc.application.VisitService;
 import com.adc.config.RequireRole;
+import com.adc.config.StaffAuthInterceptor;
 import com.adc.domain.model.UserAccount;
 import com.adc.domain.model.Visit;
+import com.adc.application.dto.DentistPatientRow;
+import com.adc.application.dto.VisitLedgerRow;
 import com.adc.web.dto.TreatmentAddRequest;
 import com.adc.web.dto.VisitStartRequest;
 
@@ -37,6 +43,36 @@ public class VisitController {
 
     public VisitController(VisitService visits) {
         this.visits = visits;
+    }
+
+    /**
+     * 前台「就诊流水」：时间、患者、诊所、金额。
+     * <p>前台能看金额是为了对账与催缴；诊断与治疗明细不在这里，
+     * 那是病史，只有接诊牙医与患者本人能看。
+     */
+    @RequireRole({UserAccount.ROLE_RECEPTIONIST, UserAccount.ROLE_ADMIN})
+    @GetMapping("/visits/ledger")
+    public List<VisitLedgerRow> ledger(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Integer clinicId) {
+        return visits.ledger(date, clinicId);
+    }
+
+    /**
+     * 我接诊过的患者（牙医端「患者就诊记录」左栏）。
+     * <p>牙医一律用票里的员工编号；总部可显式指定，便于演示时切换。
+     */
+    @RequireRole({UserAccount.ROLE_DENTIST, UserAccount.ROLE_ADMIN})
+    @GetMapping("/dentist/patients")
+    public List<DentistPatientRow> dentistPatients(
+            @RequestParam(defaultValue = "90") int days,
+            @RequestParam(required = false) Integer employeeId,
+            @RequestAttribute(StaffAuthInterceptor.PRINCIPAL_ATTR) StaffPrincipal principal) {
+        Integer target = principal.isDentist() ? principal.employeeId() : employeeId;
+        if (target == null) {
+            return List.of();
+        }
+        return visits.dentistPatients(target, days);
     }
 
     @RequireRole({UserAccount.ROLE_DENTIST, UserAccount.ROLE_ADMIN})
