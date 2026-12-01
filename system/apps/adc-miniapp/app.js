@@ -19,16 +19,35 @@ App({
     }
 
     // 首屏之前就把票和档案准备好，页面里就不用各自写一遍登录逻辑
+    const self = this
     this.loginReady = api.ensureLogin()
       .then(function () { return api.me() })
       .then(function (r) {
-        this.globalData.bound = !!(r && r.bound)
-        this.globalData.patient = (r && r.patient) || null
-        return r || { bound: false }
-      }.bind(this))
+        if (r && r.bound) return self.applyProfile(r)
+
+        // 课程演示：没有档案就直接落到预置患者，免去“填姓名手机号”这一步。
+        // 用户主动退出过（adc_demo_off）就尊重选择，不再自动进入。
+        if (CONFIG.AUTO_DEMO === false || wx.getStorageSync('adc_demo_off') === '1') {
+          return self.applyProfile(r)
+        }
+        return api.demoLogin('demo', '123456')
+          .then(function () {
+            wx.setStorageSync('adc_demo_patient', '1')
+            return api.me()
+          })
+          .then(function (r2) { return self.applyProfile(r2) })
+          .catch(function () { return self.applyProfile(r) })
+      })
       .catch(function () {
         return { bound: false, patient: null }
       })
+  },
+
+  /** 把档案写进全局，返回给调用方。 */
+  applyProfile: function (r) {
+    this.globalData.bound = !!(r && r.bound)
+    this.globalData.patient = (r && r.patient) || null
+    return r || { bound: false }
   },
 
   /** 页面统一入口：等登录完成，拿当前档案。 */

@@ -81,22 +81,18 @@
       <text class="demo-flag">DEMO</text>
     </view>
     <view class="demo-desc">
-      课程演示专用：跳过微信授权，直接进入一份预置的患者档案。
+      课程演示专用：点一下直接进入预置的患者档案，不用填姓名手机号，也不用微信授权。
       首页、预约、账单三个 tab 都有内容，方便一次讲完整条流程。
     </view>
-    <view class="demo-cred">
-      <view class="cred-item"><text>账号</text><code>demo</code></view>
-      <view class="cred-item"><text>口令</text><code>123456</code></view>
-    </view>
     <view class="demo-btn {{demoBusy ? 'busy' : ''}}" bindtap="demoLogin">
-      {{demoBusy ? '正在进入…' : '一键进入演示账号'}}
+      {{demoBusy ? '正在进入…' : (demoMode ? '重新进入演示档案' : '一键进入演示账号')}}
     </view>
     <view class="demo-tip">演示档案里的就诊与账单是样例数据，不会影响真实患者的记录。</view>
   </view>
 
   <view wx:if="{{bound && !loading}}" class="logout-wrap">
     <view class="logout-btn" bindtap="logout">退出登录</view>
-    <view class="logout-hint">退出后可换另一位患者的信息重新建档</view>
+    <view class="logout-hint">退出后不再自动进演示，可点上方按钮重新进入，或换一位患者建档</view>
   </view>
 
   <view class="footer-space"></view>

@@ -153,6 +153,8 @@ Page({
     wx.showLoading({ title: '进入演示…', mask: true })
     api.demoLogin('demo', '123456').then(function () {
       wx.setStorageSync('adc_demo_patient', '1')
+      // 手动进入时清掉“不再自动演示”的标记，下次启动恢复自动进入
+      wx.removeStorageSync('adc_demo_off')
       app.resetLogin()
       return app.ready()
     }).then(function () {
@@ -183,6 +185,8 @@ Page({
         if (!r.confirm) return
         api.logout()
         wx.removeStorageSync('adc_demo_patient')
+        // 主动退出就别在下次启动又自动进演示，否则“退出”形同虚设
+        wx.setStorageSync('adc_demo_off', '1')
         app.resetLogin()
         that.setData({ bound: false, patient: null, upcoming: [], history: [], loading: true })
         wx.reLaunch({ url: '/pages/book/book' })
