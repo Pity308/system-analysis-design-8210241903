@@ -237,6 +237,11 @@ module.exports = {
     return request('/api/wx/appointments', 'GET')
   },
 
+  /** 我的就诊记录：到诊时间、诊断、治疗明细（只读）。 */
+  myVisits: function () {
+    return request('/api/wx/visits', 'GET')
+  },
+
   /** 我的账单：只读结算单（含逐行治疗明细），不含任何支付入口。 */
   statements: function () {
     return request('/api/wx/statements', 'GET')

@@ -19,7 +19,10 @@ Page({
     patient: null,
     phoneOf: {},
     demoMode: false,
-    demoBusy: false
+    demoBusy: false,
+    feeSummary: { total: '0.00', paid: '0.00', due: '0.00' },
+    feeRows: [],
+    visitRows: []
   },
 
   onShow: function () {
@@ -36,7 +39,10 @@ Page({
     const that = this
     this.setData({ loading: true, err: '', demoMode: wx.getStorageSync('adc_demo_patient') === '1' })
     return app.ready().then(function () {
-      return Promise.all([api.me(), api.myAppointments(), api.treatmentItems(), api.clinics()])
+      return Promise.all([
+        api.me(), api.myAppointments(), api.treatmentItems(), api.clinics(),
+        api.statements(), api.myVisits()
+      ])
     }).then(function (res) {
       const me = res[0] || {}
       const list = res[1] || []
@@ -44,6 +50,10 @@ Page({
       ;(res[2] || []).forEach(function (i) { itemName[i.itemId] = i.itemName })
       const phoneOf = {}
       ;(res[3] || []).forEach(function (c) { phoneOf[c.clinicId] = c.phone })
+      const statements = res[4] || []
+      const visits = res[5] || []
+      const priceOf = {}
+      ;(res[2] || []).forEach(function (i) { priceOf[i.itemId] = Number(i.unitPrice || 0) })
 
       const upcoming = []
       const history = []
@@ -65,6 +75,10 @@ Page({
           itemNames: (a.treatmentItemIds || []).map(function (id) {
             return itemName[id]
           }).filter(Boolean).join('、'),
+          // 预估费用 = 所选项目单价合计；实际以到店结算单为准
+          estFee: (a.treatmentItemIds || []).reduce(function (sum, id) {
+            return sum + (priceOf[id] || 0)
+          }, 0).toFixed(2),
           note: a.note || '',
           cancelReason: a.cancelReason || '',
           pending: pending,
@@ -79,7 +93,49 @@ Page({
       // 待就诊：后端已按时间正序，最近的一次排最上；历史：倒序，刚过去的在上
       history.reverse()
 
+      let total = 0, paid = 0
+      statements.forEach(function (st) {
+        total += Number(st.totalDue || 0)
+        paid += Number(st.paidAmount || 0)
+      })
+      const feeRows = statements.slice(0, 3).map(function (st) {
+        const p = fmt.parseTime(st.issueDate + 'T00:00:00')
+        return {
+          statementNo: st.statementNo,
+          dateText: p.date,
+          total: Number(st.totalDue || 0).toFixed(2),
+          paid: Number(st.paidAmount || 0).toFixed(2),
+          status: st.status,
+          statusClass: st.status === '已支付' ? 'tag-green' : 'tag-amber'
+        }
+      })
+      const visitRows = visits.slice(0, 3).map(function (v) {
+        const p = fmt.parseTime(v.arrivalTime)
+        const sum = (v.treatments || []).reduce(function (n, t) {
+          return n + Number(t.subtotal || 0)
+        }, 0)
+        return {
+          visitId: v.visitId,
+          dateText: p.date,
+          timeText: p.time,
+          dentistName: v.dentistName,
+          diagnosis: v.diagnosis || '—',
+          complaint: v.chiefComplaint || '',
+          total: sum.toFixed(2),
+          items: (v.treatments || []).map(function (t) {
+            return t.itemName + (t.toothCode ? '（' + t.toothCode + '）' : '')
+          }).join('、')
+        }
+      })
+
       that.setData({
+        feeSummary: {
+          total: total.toFixed(2),
+          paid: paid.toFixed(2),
+          due: (total - paid).toFixed(2)
+        },
+        feeRows: feeRows,
+        visitRows: visitRows,
         bound: !!(me && me.bound),
         patient: (me && me.patient) || null,
         upcoming: upcoming,
@@ -90,6 +146,10 @@ Page({
     }).catch(function (e) {
       that.setData({ loading: false, err: e.message })
     })
+  },
+
+  goBill: function () {
+    wx.switchTab({ url: '/pages/bill/bill' })
   },
 
   callClinic: function (e) {

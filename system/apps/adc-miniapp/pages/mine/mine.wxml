@@ -17,6 +17,14 @@
   <view wx:elif="{{loading}}" class="loading">加载中…</view>
 
   <block wx:else>
+    <!-- 基本信息：手机号是到店核对的凭据，单独列出来 -->
+    <view class="card info-card">
+      <view class="info-row"><text class="info-k">姓名</text><text class="info-v">{{patient.fullName}}</text></view>
+      <view class="info-row"><text class="info-k">手机号</text><text class="info-v">{{patient.phone}}</text></view>
+      <view class="info-row"><text class="info-k">就诊卡号</text><text class="info-v">P{{patient.patientId}}</text></view>
+      <view class="info-tip">到店请出示手机号核对身份；手机号需变更请到前台办理。</view>
+    </view>
+
     <view class="section-head">
       <text class="section-title">待就诊</text>
       <text class="hint">{{upcoming.length}} 条</text>
@@ -41,6 +49,7 @@
       <view class="appt-line">{{item.clinicName}} · {{item.dentistName}}</view>
       <view class="appt-line muted" wx:if="{{item.itemNames}}">治疗需求：{{item.itemNames}}</view>
       <view class="appt-line muted" wx:if="{{item.note}}">备注：{{item.note}}</view>
+      <view class="appt-line muted" wx:if="{{item.estFee && item.estFee !== '0.00'}}">预估费用：¥{{item.estFee}}（以到店结算为准）</view>
       <view class="appt-line muted">预约单号：{{item.appointmentNo}}</view>
 
       <view class="divider"></view>
@@ -71,6 +80,52 @@
       <view class="appt-line muted" wx:if="{{item.itemNames}}">治疗需求：{{item.itemNames}}</view>
       <view class="appt-line muted" wx:if="{{item.cancelReason}}">取消原因：{{item.cancelReason}}</view>
       <view class="appt-line muted">预约单号：{{item.appointmentNo}}</view>
+    </view>
+    <!-- 费用记录：只读汇总 + 最近三笔，完整明细在「账单」tab -->
+    <view class="section-head">
+      <text class="section-title">费用记录</text>
+      <text class="hint">共 {{feeRows.length ? feeRows.length : 0}} 笔可见</text>
+    </view>
+    <view class="card fee-card">
+      <view class="fee-sum">
+        <view class="fee-cell"><text class="fee-num">¥{{feeSummary.total}}</text><text class="fee-lbl">累计应付</text></view>
+        <view class="fee-cell"><text class="fee-num">¥{{feeSummary.paid}}</text><text class="fee-lbl">已支付</text></view>
+        <view class="fee-cell"><text class="fee-num due">¥{{feeSummary.due}}</text><text class="fee-lbl">待支付</text></view>
+      </view>
+      <view wx:for="{{feeRows}}" wx:key="statementNo" class="fee-row">
+        <view class="fee-row-main">
+          <text class="fee-row-date">{{item.dateText}}</text>
+          <text class="fee-row-no">{{item.statementNo}}</text>
+        </view>
+        <view class="fee-row-right">
+          <text class="fee-row-amt">¥{{item.total}}</text>
+          <text class="tag {{item.statusClass}}">{{item.status}}</text>
+        </view>
+      </view>
+      <view wx:if="{{!feeRows.length}}" class="muted-line">暂无结算记录</view>
+      <view class="fee-more" bindtap="goBill">查看全部账单 ></view>
+    </view>
+
+    <!-- 就诊记录：最近三次，含诊断与治疗项目 -->
+    <view class="section-head">
+      <text class="section-title">就诊记录</text>
+      <text class="hint">{{visitRows.length}} 条</text>
+    </view>
+    <view wx:for="{{visitRows}}" wx:key="visitId" class="card visit-card">
+      <view class="between">
+        <view class="appt-when">
+          <text class="appt-date">{{item.dateText}}</text>
+          <text class="appt-time">{{item.timeText}}</text>
+        </view>
+        <text class="visit-fee">¥{{item.total}}</text>
+      </view>
+      <view class="appt-line">{{item.dentistName}} · 诊断：{{item.diagnosis}}</view>
+      <view class="appt-line muted" wx:if="{{item.complaint}}">主诉：{{item.complaint}}</view>
+      <view class="appt-line muted" wx:if="{{item.items}}">治疗：{{item.items}}</view>
+    </view>
+    <view wx:if="{{!visitRows.length}}" class="card empty-card">
+      <view class="empty-title">暂无就诊记录</view>
+      <view class="empty-sub">完成就诊后，这里会显示诊断与治疗项目</view>
     </view>
   </block>
 
