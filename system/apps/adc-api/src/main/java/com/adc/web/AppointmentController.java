@@ -2,6 +2,7 @@ package com.adc.web;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -92,6 +93,24 @@ public class AppointmentController {
             @RequestAttribute(StaffAuthInterceptor.PRINCIPAL_ATTR) StaffPrincipal principal) {
         Integer scoped = principal.isDentist() ? principal.employeeId() : employeeId;
         return appointments.findByDay(date, clinicId, scoped, status);
+    }
+
+    /**
+     * 我的未来预约（牙医工作台）。
+     *
+     * <p>人员一律取登录者，接口不接受 employeeId —— 三位医生看到的必须是各自的患者。
+     * 窗口默认 7 天，允许 1~31 天，超出按 31 天截断，避免一次拉出半年的数据。
+     */
+    @RequireRole({UserAccount.ROLE_DENTIST})
+    @GetMapping("/my/appointments")
+    public List<Appointment> myUpcoming(
+            @RequestParam(defaultValue = "7") int days,
+            @RequestAttribute(StaffAuthInterceptor.PRINCIPAL_ATTR) StaffPrincipal principal) {
+        int span = Math.min(Math.max(days, 1), 31);
+        LocalDateTime from = LocalDateTime.now();
+        LocalDateTime to = from.plusDays(span);
+        return appointments.findByRange(from, to, principal.employeeId(),
+                Appointment.PENDING);
     }
 
     @RequireRole({UserAccount.ROLE_RECEPTIONIST, UserAccount.ROLE_ADMIN})

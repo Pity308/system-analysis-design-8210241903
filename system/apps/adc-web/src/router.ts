@@ -33,6 +33,7 @@ const routes: RouteRecordRaw[] = [
 
   // 牙医工作台
   { path: '/dentist/visit', component: () => import('./views/VisitDesk.vue'), meta: { ws: 'dentist', title: '到诊与治疗' } },
+  { path: '/dentist/schedule', component: () => import('./views/MySchedule.vue'), meta: { ws: 'dentist', title: '我的预约' } },
 
   // 总部工作台
   { path: '/hq/clinic', component: () => import('./views/ClinicAdmin.vue'), meta: { ws: 'hq', title: '诊所信息' } },

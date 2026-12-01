@@ -252,6 +252,16 @@ public class AppointmentService {
         return appointments.findByFilter(dayStart, dayStart.plusDays(1), clinicId, employeeId, status);
     }
 
+    /**
+     * 某位牙医在 [from, to) 内的预约。
+     * <p>牙医工作台的“未来一周”用它：时间范围由调用方给，人员一律由服务端按登录者定，
+     * 不接受前端传 employeeId —— 否则改个数字就能看同事的患者。
+     */
+    public List<Appointment> findByRange(LocalDateTime from, LocalDateTime to,
+                                         Integer employeeId, String status) {
+        return appointments.findByFilter(from, to, null, employeeId, status);
+    }
+
     public Appointment load(Integer appointmentId) {        Appointment ap = appointments.findById(appointmentId);
         if (ap == null) {
             throw ApiException.notFound("预约不存在：" + appointmentId);
