@@ -27,7 +27,8 @@ async function load() {
     const preferred = session.dentistId
       || Number(localStorage.getItem('adc_myschedule_doctor') || 0)
     const hit = doctors.value.find((d) => d.employeeId === preferred)
-    apply(hit || doctors.value[0], false)
+    // 初次也要通知父组件：否则页面带着空 id 查了一次，之后不再刷新，首屏是空的
+    apply(hit || doctors.value[0], true)
   } catch {
     doctors.value = []
   }
