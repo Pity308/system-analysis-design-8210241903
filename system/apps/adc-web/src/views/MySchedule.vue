@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { api, type Appointment } from '../api'
+import { api, type Appointment, type DentistCard } from '../api'
+import { session } from '../stores/session'
 import EmptyState from '../components/EmptyState.vue'
 
 /**
@@ -13,6 +14,15 @@ const list = ref<Appointment[]>([])
 const loading = ref(true)
 const err = ref('')
 const days = ref(7)
+
+/**
+ * 牙医登录时不需要选人：服务端只用票里的 employeeId，选了也没用。
+ * 总部（demo 账号）票据是 ADMIN，切到牙医视角后必须指定看哪位医生，
+ * 否则没有"我"这个人可查。
+ */
+const isDentist = computed(() => session.profile?.roleCode === 'DENTIST')
+const doctors = ref<DentistCard[]>([])
+const pickedDoctor = ref<number | null>(null)
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -61,7 +71,11 @@ async function load() {
   loading.value = true
   err.value = ''
   try {
-    list.value = await api.myUpcoming(days.value)
+    if (!isDentist.value && !pickedDoctor.value) {
+      list.value = []
+      return
+    }
+    list.value = await api.myUpcoming(days.value, pickedDoctor.value || undefined)
   } catch (e: any) {
     err.value = e?.message || '预约加载失败'
   } finally {
@@ -69,13 +83,46 @@ async function load() {
   }
 }
 
-onMounted(load)
+async function loadDoctors() {
+  if (isDentist.value) return
+  try {
+    doctors.value = await api.dentistCards()
+    if (doctors.value.length) {
+      const saved = Number(localStorage.getItem('adc_myschedule_doctor') || 0)
+      const hit = doctors.value.find((d) => d.employeeId === saved)
+      pickedDoctor.value = (hit || doctors.value[0]).employeeId
+      localStorage.setItem('adc_myschedule_doctor', String(pickedDoctor.value))
+    }
+  } catch {
+    doctors.value = []
+  }
+}
+
+function pickDoctor(e: Event) {
+  const id = Number((e.target as HTMLSelectElement).value)
+  pickedDoctor.value = id
+  localStorage.setItem('adc_myschedule_doctor', String(id))
+  load()
+}
+
+onMounted(async () => {
+  await loadDoctors()
+  await load()
+})
 </script>
 
 <template>
   <div class="page-head">
     <h2>我的预约</h2>
-    <span class="sub">未来 {{ days }} 天 · 只显示你本人接诊的预约</span>
+    <span class="sub">未来 {{ days }} 天 · 只显示该医生本人接诊的预约</span>
+    <div v-if="!isDentist && doctors.length" class="who-pick">
+      <label>查看医生</label>
+      <select :value="pickedDoctor || ''" @change="pickDoctor">
+        <option v-for="d in doctors" :key="d.employeeId" :value="d.employeeId">
+          {{ d.fullName }} · {{ d.title }}
+        </option>
+      </select>
+    </div>
   </div>
 
   <div v-if="err" class="notice error">{{ err }}</div>
@@ -83,10 +130,11 @@ onMounted(load)
   <div class="board">
     <div class="kpi">
       <div><b>{{ todayCount }}</b><span>今天接诊</span></div>
-      <div><b>{{ list.length }}</b><span>未来 {{ days }} 天共</span></div>
+      <div><b>{{ list.length }}</b><span>未来 {{ days }} 天</span></div>
     </div>
 
-    <div v-if="loading" class="notice">正在加载…</div>
+    <div v-if="!isDentist && !pickedDoctor" class="notice warn">请先在上方选择要查看的医生。</div>
+    <div v-else-if="loading" class="notice">正在加载…</div>
     <EmptyState v-else-if="!list.length" title="未来一周没有预约" sub="前台受理或患者自助预约后，会自动出现在这里。" />
 
     <div v-else class="days">
@@ -117,6 +165,16 @@ onMounted(load)
 </template>
 
 <style scoped>
+.who-pick {
+  margin-left: auto; flex: 0 0 auto;
+  display: flex; align-items: center; gap: 8px;
+}
+.who-pick label { font-size: 12px; color: var(--ink-3, #8493a6); white-space: nowrap; }
+.who-pick select {
+  padding: 6px 10px; border: 1px solid #cfdcea; border-radius: 8px;
+  font-size: 12.5px; background: #fff; color: #1a2738;
+}
+
 .board {
   background: var(--card, #fff);
   border: 1px solid var(--line, #e1e8f0);
@@ -126,10 +184,14 @@ onMounted(load)
 }
 
 .kpi {
-  display: flex; gap: 28px; padding-bottom: 18px; margin-bottom: 6px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  padding-bottom: 18px; margin-bottom: 6px;
   border-bottom: 1px solid var(--line, #e1e8f0);
 }
-.kpi div { display: flex; align-items: baseline; gap: 8px; }
+.kpi > div {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 14px 16px; background: #f6f9fd; border-radius: 10px;
+}
 .kpi b { font-size: 26px; color: var(--adc-blue-900, #0b2340); }
 .kpi span { font-size: 12px; color: var(--ink-3, #8493a6); }
 

@@ -327,9 +327,8 @@ onMounted(async () => {
           :style="blockStyle(a)"
           :title="tip(a)"
         >
-          <b>{{ a.appointmentTime.slice(11, 16) }}</b>
-          <span class="ev-name">{{ a.patientName || '—' }}</span>
-          <span class="ev-dent">{{ a.dentistName }}</span>
+          <span class="ev-line"><b>{{ a.appointmentTime.slice(11, 16) }}</b>患者：{{ a.patientName || '—' }}</span>
+          <span class="ev-dent">牙医：{{ a.dentistName }}</span>
         </div>
       </div>
     </div>
@@ -492,28 +491,11 @@ onMounted(async () => {
   margin-right: 4px;
 }
 
-.ev-name {
+.ev-line {
   display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* 30 分钟的块只有约 25px 高：改成单行「时间 + 姓名」，牙医名不显示，
-   否则两行文字会被 overflow 裁成半截字 */
-.ev.sm {
-  padding: 2px 5px;
-  line-height: 1.35;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.ev.sm .ev-name {
-  display: inline;
-}
-
-.ev.sm .ev-dent {
-  display: none;
 }
 
 .ev-dent {
@@ -523,6 +505,18 @@ onMounted(async () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 30 分钟的块只有约 28px 高：字号和行距压到能放下「患者」「牙医」两行，
+   两行都保留——时间表上最常问的就是"这个号是谁的"，把牙医藏起来等于白做 */
+.ev.sm {
+  padding: 1px 4px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.ev.sm .ev-dent {
+  font-size: 9px;
 }
 
 /* ---------- 30 天热力 ---------- */

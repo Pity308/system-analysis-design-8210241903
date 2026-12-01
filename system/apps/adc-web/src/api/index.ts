@@ -309,7 +309,9 @@ export const api = {
   dentists: () => http.get<Dentist[]>('/dentists'),
   dentistCards: () => http.get<DentistCard[]>('/dentist-cards'),
   /** 牙医工作台：只返回登录者本人的未来预约，服务端按票据里的 employeeId 过滤。 */
-  myUpcoming: (days = 7) => http.get<Appointment[]>('/my/appointments?days=' + days),
+  myUpcoming: (days = 7, employeeId?: number) =>
+    http.get<Appointment[]>('/my/appointments?days=' + days
+      + (employeeId ? '&employeeId=' + employeeId : '')),
 
   // ---- 官网（公开，不需要登录） ----
   publicDentists: () => http.get<DentistCard[]>('/public/dentists'),
