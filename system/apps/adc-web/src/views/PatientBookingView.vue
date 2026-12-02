@@ -51,6 +51,30 @@ function maxDate() {
   return ymd(d)
 }
 
+function addDays(from: string, n: number) {
+  const d = new Date(from + 'T00:00:00')
+  d.setDate(d.getDate() + n)
+  return ymd(d)
+}
+
+/**
+ * 找最早可约的那一天。
+ *
+ * 为什么需要：默认日期是今天，但店员 18:00 之后就下班了，19 点打开页面
+ * 拿到的是空数组，整块"选择医生与时段"是白的，看起来像系统坏了。
+ * 这里并行探 14 天（每次只查一天），取第一个有位置的日期，顺手把日期框改过去。
+ */
+async function firstAvailableDate(from: string, days = 14): Promise<string> {
+  const dates = Array.from({ length: days }, (_, i) => addDays(from, i))
+  const results = await Promise.all(dates.map((d) =>
+    api.availability({ date: d, clinicId: form.clinicId, treatmentItemIds: form.itemIds, minutes: 30 })
+      .then((r) => ({ d, n: r.length }))
+      .catch(() => ({ d, n: 0 }))
+  ))
+  const hit = results.find((r) => r.n > 0)
+  return hit ? hit.d : ''
+}
+
 /** honors 是多行文本，卡片上只取第一行，完整版在 tooltip 里。 */
 function firstHonor(h: string) {
   return (h || '').split('\n').filter(Boolean)[0] || ''
@@ -69,7 +93,14 @@ onMounted(async () => {
       list.forEach((d: any) => { map[d.employeeId] = d })
       cards.value = map
     } catch { cards.value = {} }
-    if (form.clinicId) await query()
+    if (form.clinicId) {
+      // 探测期间先挂 loading，否则 14 个请求跑完前会闪一下"没有可约时段"
+      loading.value = true
+      // 今天没位置（已过营业时间/约满）就自动跳到最近可约的一天，避免首屏一片空白
+      const first = await firstAvailableDate(today())
+      if (first) form.date = first
+      await query()
+    }
   } catch (e) {
     err.value = e instanceof ApiError ? e.message : String(e)
   }
@@ -224,14 +255,19 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
           <div class="date">
             <label>就诊日期</label>
             <input type="date" v-model="form.date" :min="today()" :max="maxDate()" @change="query" />
-            <span class="hint">可约 {{ today() }} 起至 {{ maxDate() }}，每天 30 分钟一格</span>
+            <span class="hint">
+              可约 {{ today() }} 起至 {{ maxDate() }}，每天 30 分钟一格<template v-if="form.date !== today() && form.date"> · 今天已无空位，已跳到 {{ form.date }}</template>
+            </span>
           </div>
         </section>
 
         <section class="step">
           <h3><i>2</i>选择医生与时段</h3>
           <p v-if="loading" class="muted">正在查询可约时段…</p>
-          <p v-else-if="!groups.length" class="muted">当天没有可约时段，换个日期或去掉一个治疗项目试试。</p>
+          <p v-else-if="!groups.length" class="muted">
+            这一天没有可约时段（{{ form.date === today() ? '今天已过营业时间或已约满' : '可能不在排班内' }}）。
+            可以换个日期，或去掉一个治疗项目——项目越多，能满足资质与时长要求的医生越少。
+          </p>
           <div v-else class="docs">
             <div v-for="g in groups" :key="g.employeeId" class="doc">
               <div class="doc-head">
