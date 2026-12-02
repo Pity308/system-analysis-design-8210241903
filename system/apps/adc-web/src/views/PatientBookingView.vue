@@ -60,7 +60,7 @@ function addDays(from: string, n: number) {
 /**
  * 找最早可约的那一天。
  *
- * 为什么需要：默认日期是今天，但店员 18:00 之后就下班了，19 点打开页面
+ * 为什么需要：默认日期是今天，但门诊 18:00 就结束，19 点打开页面
  * 拿到的是空数组，整块"选择医生与时段"是白的，看起来像系统坏了。
  * 这里并行探 14 天（每次只查一天），取第一个有位置的日期，顺手把日期框改过去。
  */
@@ -256,7 +256,7 @@ function money(v: number) { return '¥' + Number(v).toFixed(0) }
             <label>就诊日期</label>
             <input type="date" v-model="form.date" :min="today()" :max="maxDate()" @change="query" />
             <span class="hint">
-              可约 {{ today() }} 起至 {{ maxDate() }}，每天 30 分钟一格<template v-if="form.date !== today() && form.date"> · 今天已无空位，已跳到 {{ form.date }}</template>
+              可约 {{ today() }} 起至 {{ maxDate() }}；门诊 08:00–12:00、14:00–18:00，30 分钟一格<template v-if="form.date !== today() && form.date"> · 今天已无空位，已跳到 {{ form.date }}</template>
             </span>
           </div>
         </section>

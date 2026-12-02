@@ -248,7 +248,7 @@ const cityText = computed(() => Array.from(new Set(openClinics.value.map((c) => 
         </div>
         <div class="ftr-right">
           <p>预约电话 <b>020-8888 6688</b></p>
-          <p>营业时间 09:00–21:00（节假日不休）</p>
+          <p>门诊时间 08:00–12:00、14:00–18:00（节假日不休，午间 12:00–14:00 休息）</p>
           <p class="cp">© {{ year }} ADC Dental. 课程演示项目，非真实医疗机构。</p>
         </div>
       </div>
@@ -280,7 +280,7 @@ const cityText = computed(() => Array.from(new Set(openClinics.value.map((c) => 
             <a class="tel" href="tel:02088886688">020-8888 6688</a>
           </div>
         </div>
-        <p class="m-tip">电话预约时间 09:00–21:00；已预约的患者如需改期，请提前一天联系前台。</p>
+        <p class="m-tip">电话预约时间 08:00–12:00、14:00–18:00；已预约的患者如需改期，请提前一天联系前台。</p>
       </div>
     </div>
   </div>

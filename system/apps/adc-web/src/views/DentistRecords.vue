@@ -96,6 +96,11 @@ onMounted(loadPatients)
 
   <DentistSwitch @change="loadPatients" />
 
+  <div class="demo-note">
+    <b>演示说明</b>：本页仅用于课程演示。真实系统中，<b>患者就诊记录只有患者本人与其接诊牙医</b>可见，
+    前台、总部及其他医生都无权查看；且牙医只能看到自己接诊过的患者，不做全院检索。
+  </div>
+
   <div v-if="err" class="notice error">{{ err }}</div>
 
   <div class="split-record">
@@ -164,6 +169,11 @@ onMounted(loadPatients)
 </template>
 
 <style scoped>
+.demo-note {
+  margin-bottom: 14px; padding: 11px 14px; border-radius: 10px;
+  background: #fff8e6; border: 1px solid #f2dfae; color: #7a5a12;
+  font-size: 12.5px; line-height: 1.75;
+}
 .split-record { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
 .list { padding: 18px 18px 8px; }
 .search {
