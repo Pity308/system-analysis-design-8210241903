@@ -45,6 +45,10 @@
       我们坚持「能留则留、能少则少」——能保住的牙不轻易拔，能用简单方案解决的不上复杂项目。
       所有诊疗项目与价格在系统内公开，收费以到店结算单为准。
     </view>
+    <view class="about-text">
+      门诊时间：08:00–12:00、14:00–18:00（午间 12:00–14:00 休息），节假日不休。
+      急诊请直接致电前台。
+    </view>
     <view class="nums">
       <view class="num"><b>{{clinics.length}}</b><text>门诊</text></view>
       <view class="num"><b>{{chairTotal}}</b><text>椅位</text></view>

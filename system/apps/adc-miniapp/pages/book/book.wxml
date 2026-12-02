@@ -50,6 +50,7 @@
 
     <view class="card">
       <view class="card-title">3　就诊日期</view>
+      <view class="hint">门诊时间 08:00–12:00、14:00–18:00，午间不接诊；每格 30 分钟。</view>
       <scroll-view scroll-x class="days" enhanced show-scrollbar="{{false}}">
         <view wx:for="{{days}}" wx:key="date"
               class="day {{index === dayIndex ? 'day-on' : ''}}"
