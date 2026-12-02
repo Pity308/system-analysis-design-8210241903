@@ -74,7 +74,15 @@ FROM (VALUES
   ('13900010005', 1, TIMESTAMP '2026-11-28 11:30', '到店',   'GZTH202611288012')
 ) AS t(phone, emp, at, channel, no)
 JOIN patient p ON p.phone = t.phone
-WHERE NOT EXISTS (SELECT 1 FROM appointment a WHERE a.appointment_no = t.no);
+WHERE NOT EXISTS (SELECT 1 FROM appointment a WHERE a.appointment_no = t.no)
+  -- 该牙医这段时间已被占就跳过：线上库是真人操作过的，不能假定种子时段空着
+  AND NOT EXISTS (
+    SELECT 1 FROM appointment a2
+    WHERE a2.employee_id = t.emp
+      AND a2.status <> '已取消'
+      AND t.at < a2.appointment_time + make_interval(mins => a2.expected_minutes)
+      AND a2.appointment_time < t.at + make_interval(mins => 60)
+  );
 
 -- 把就诊挂到对应预约上（visit.appointment_id 唯一，故按患者 + 到诊时间精确匹配）
 UPDATE visit v
@@ -83,7 +91,8 @@ UPDATE visit v
  WHERE a.patient_id = v.patient_id
    AND a.appointment_time = v.arrival_time
    AND a.status = '已就诊'
-   AND v.appointment_id IS NULL;
+   AND v.appointment_id IS NULL
+   AND NOT EXISTS (SELECT 1 FROM visit v2 WHERE v2.appointment_id = a.appointment_id);
 
 -- ---------------- 治疗明细（金额 = 单价 × 数量） ----------------
 INSERT INTO visit_treatment (visit_id, item_id, tooth_code, quantity, consumed_units,
@@ -148,7 +157,9 @@ WHERE NOT EXISTS (SELECT 1 FROM statement s WHERE s.statement_no = t.no);
 INSERT INTO payment (statement_id, amount, method, status, paid_at)
 SELECT s.statement_id, s.paid_amount, s.payment_method, '成功', s.payment_time
 FROM statement s
-WHERE s.statement_no BETWEEN 'GZTH202611038011' AND 'GZTH202611288022'
+WHERE s.statement_no IN ('GZTH202611038011', 'GZTH202611078013', 'GZTH202611128015',
+                         'GZTH202611148016', 'GZTH202611198018', 'GZTH202611218019',
+                         'GZTH202611268021')
   AND s.paid_amount > 0
   AND NOT EXISTS (SELECT 1 FROM payment pm WHERE pm.statement_id = s.statement_id);
 
@@ -171,7 +182,15 @@ FROM (VALUES
   ('13900010002', 2, TIMESTAMP '2026-12-22 16:00', 60, '小程序', 'GZTH202612228040')
 ) AS t(phone, emp, at, mins, channel, no)
 JOIN patient p ON p.phone = t.phone
-WHERE NOT EXISTS (SELECT 1 FROM appointment a WHERE a.appointment_no = t.no);
+WHERE NOT EXISTS (SELECT 1 FROM appointment a WHERE a.appointment_no = t.no)
+  -- 线上已有真人预约（例如周敏 12-04 10:00），撞上就跳过，不能把整个迁移搞挂
+  AND NOT EXISTS (
+    SELECT 1 FROM appointment a2
+    WHERE a2.employee_id = t.emp
+      AND a2.status <> '已取消'
+      AND t.at < a2.appointment_time + make_interval(mins => a2.expected_minutes)
+      AND a2.appointment_time < t.at + make_interval(mins => t.mins)
+  );
 
 -- 预约的治疗需求
 INSERT INTO appointment_treatment (appointment_id, item_id)
