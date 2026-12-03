@@ -55,7 +55,7 @@ onMounted(async () => {
   const [ds, qs, cs] = await Promise.all([api.dentists(), api.qualifications(), api.clinics()])
   rows.value = ds
   dict.value = qs
-  clinics.value = cs
+  clinics.value = cs.filter((c) => c.status === '营业')
   if (ds.length) await select(ds[0])
 })
 
@@ -190,7 +190,7 @@ const expiring = computed(() =>
 
 const clinicsOfDentist = computed(() => {
   const taken = new Set(dcs.value.map((c) => c.clinicId))
-  return clinics.value.filter((c) => !taken.has(c.clinicId) && c.status !== '关闭')
+  return clinics.value.filter((c) => !taken.has(c.clinicId))
 })
 </script>
 

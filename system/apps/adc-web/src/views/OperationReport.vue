@@ -83,7 +83,8 @@ function firstOfMonth(offset: number) {
 }
 
 onMounted(async () => {
-  clinics.value = await api.clinics()
+  // 只有天河店营业，停业门店不进选项，也不进下方对比表
+  clinics.value = (await api.clinics()).filter((c) => c.status === '营业')
   await Promise.all([load(), loadAudit()])
 })
 
@@ -95,7 +96,9 @@ async function load() {
       to: to.value,
       clinicId: clinicId.value || undefined,
     })
-    rows.value = res.byClinic
+    // 只留营业门店的行：停业门店即使有历史数据也不该出现在经营对比里
+    const openIds = new Set(clinics.value.map((c) => c.clinicId))
+    rows.value = res.byClinic.filter((r: any) => !openIds.size || openIds.has(r.clinicId))
     channels.value = res.byChannel
   } catch (e) {
     err.value = e instanceof ApiError ? e.message : String(e)
@@ -175,7 +178,7 @@ function roleLabel(r: string) {
       <div class="field" style="flex: 0 0 220px">
         <label>诊所</label>
         <select v-model="clinicId">
-          <option value="">全部诊所</option>
+          <option value="">全部营业门店</option>
           <option v-for="c in clinics" :key="c.clinicId" :value="c.clinicId">{{ c.clinicName }}</option>
         </select>
       </div>
