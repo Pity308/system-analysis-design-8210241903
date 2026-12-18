@@ -23,7 +23,6 @@ const dbOk = ref<boolean | null>(null)
  * 服务端票据里的角色依然是 ADMIN，所有请求按 ADMIN 的准入规则执行。
  */
 const DEMO_USERNAME = 'demo'
-const REAL_DEMO_USERNAME = 'zhengwei'
 const DEMO_PASSWORD = '123456'
 
 onMounted(async () => {
@@ -61,7 +60,9 @@ async function submit() {
   loading.value = true
   try {
     const isDemo = form.username.trim() === DEMO_USERNAME
-    const res = await api.login(isDemo ? REAL_DEMO_USERNAME : form.username.trim(), form.password)
+    // demo 直接以真实演示账号登录：以前库中没有该账号，才用 zhengwei 顶替，
+    // 结果右上角显示「郑维」，与登录页写的 demo 对不上。V21 已补真实账号。
+    const res = await api.login(form.username.trim(), form.password)
     auth.save(res.token)
     applyProfile(res.profile)
     session.demoMode = isDemo
