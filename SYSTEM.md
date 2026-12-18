@@ -111,7 +111,7 @@ system/
 
 ## 六、患者端小程序（可扫码体验）
 
-<img src="miniapp-shots/trial-qr-card.png" width="320" alt="患者端小程序体验版二维码">
+<img src="miniapp-shots/trial-qr-card-1225.png" width="320" alt="患者端小程序体验版二维码">
 
 **微信扫这张码就能用，扫码后不需要做任何设置。**
 
@@ -138,7 +138,7 @@ system/
 >
 > 下载后**必须覆盖 `system/apps/adc-web/public/portal/miniapp-qr.png` 并重新构建 web**：
 > 门户首页那张码是静态资源，只换服务器上的图不重建，页面仍旧引用旧文件。
-> 报告里这张图（`miniapp-shots/trial-qr-card.png`）同步替换一份即可。
+> 报告里这张图（`miniapp-shots/trial-qr-card-1225.png`）同步替换一份即可。
 >
 > 想彻底不过期，只能发布正式版后用 `wxacode.getUnlimited` 生成永久小程序码——
 > 前提是后端有已备案的 HTTPS 域名（当前是明文 IP，正式版请求会被微信拦截）。
