@@ -9,7 +9,7 @@
 | 云开发环境 | `adc-d2gi9s6468a75d64a` |
 | 云函数 | `adcApi`（透明转发，只放行 `/api/`） |
 | 后端 | `http://47.111.70.208:8080`（阿里云 ECS） |
-| 二维码 | [`miniapp-shots/trial-qr-card.png`](miniapp-shots/trial-qr-card.png)，2026-12-05 前有效 |
+| 二维码 | [`miniapp-shots/trial-qr-card-1225.png`](miniapp-shots/trial-qr-card-1225.png)，2026-12-25 前有效 |
 
 ---
 
@@ -51,7 +51,7 @@
 
 ## 二、老师怎么用
 
-1. 微信扫 [`miniapp-shots/trial-qr-card.png`](miniapp-shots/trial-qr-card.png)
+1. 微信扫 [`miniapp-shots/trial-qr-card-1225.png`](miniapp-shots/trial-qr-card-1225.png)
 2. 提示「该小程序为体验版」→ 直接进入
 3. 微信登录 → 填写就诊档案 → 选牙医与时段 → 提交 → 「我的预约」查看或取消
 
