@@ -58,21 +58,22 @@ function addDays(from: string, n: number) {
 }
 
 /**
- * 找最早可约的那一天。
+ * 找最早可约的那一天（按天往后找，找到就停）。
  *
  * 为什么需要：默认日期是今天，但门诊 18:00 就结束，19 点打开页面
  * 拿到的是空数组，整块"选择医生与时段"是白的，看起来像系统坏了。
- * 这里并行探 14 天（每次只查一天），取第一个有位置的日期，顺手把日期框改过去。
+ * 逐天查而不是 14 天并行：并行会在 2 核服务器上把响应拖到好几秒，
+ * 实际通常只差一天，查一两次就能命中。
  */
 async function firstAvailableDate(from: string, days = 14): Promise<string> {
-  const dates = Array.from({ length: days }, (_, i) => addDays(from, i))
-  const results = await Promise.all(dates.map((d) =>
-    api.availability({ date: d, clinicId: form.clinicId, treatmentItemIds: form.itemIds, minutes: 30 })
-      .then((r) => ({ d, n: r.length }))
-      .catch(() => ({ d, n: 0 }))
-  ))
-  const hit = results.find((r) => r.n > 0)
-  return hit ? hit.d : ''
+  for (let i = 0; i < days; i++) {
+    const d = addDays(from, i)
+    try {
+      const r = await api.availability({ date: d, clinicId: form.clinicId, treatmentItemIds: form.itemIds, minutes: 30 })
+      if (r.length) return d
+    } catch { /* 单日查询失败按没有位置处理，继续看下一天 */ }
+  }
+  return ''
 }
 
 /** honors 是多行文本，卡片上只取第一行，完整版在 tooltip 里。 */
@@ -94,12 +95,19 @@ onMounted(async () => {
       cards.value = map
     } catch { cards.value = {} }
     if (form.clinicId) {
-      // 探测期间先挂 loading，否则 14 个请求跑完前会闪一下"没有可约时段"
-      loading.value = true
-      // 今天没位置（已过营业时间/约满）就自动跳到最近可约的一天，避免首屏一片空白
-      const first = await firstAvailableDate(today())
-      if (first) form.date = first
+      // 先查今天：营业时间内有位置就直接展示，不用多查
       await query()
+      if (!slots.value.length) {
+        // 今天没位置（已过营业时间/约满）：按天往后找，找到第一个有位置的再查一次
+        loading.value = true
+        const next = await firstAvailableDate(addDays(today(), 1))
+        if (next) {
+          form.date = next
+          await query()
+        } else {
+          loading.value = false
+        }
+      }
     }
   } catch (e) {
     err.value = e instanceof ApiError ? e.message : String(e)
