@@ -24,9 +24,9 @@
 > 患者端小程序（UC-10）已可扫码体验 —— **微信扫码即用，无需任何设置**，
 > 详见 [SYSTEM.md 第六节](SYSTEM.md#六患者端小程序可扫码体验)。
 
-<img src="miniapp-shots/trial-qr-card.png" width="300" alt="患者端小程序体验版二维码">
+<img src="miniapp-shots/trial-qr-card-1225.png" width="300" alt="患者端小程序体验版二维码">
 
-<sub>体验版二维码，2026-12-05 前有效；过期后重新下载即可，无需改代码。</sub>
+<sub>体验版二维码，2026-12-25 前有效；过期后重新下载并替换本图即可，无需改代码。</sub>
 
 ## 预约看诊流程（一图看懂）
 
