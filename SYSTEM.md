@@ -109,7 +109,7 @@ system/
 接口清单与冒烟脚本见仓库 `system/docs/`；环境变量模板见 `.env.example`。
 
 **源码**：仓库里的 [`system/`](system/) 目录可直接在线浏览；
-也可下载打包好的 [`ADC-system-source.zip`](ADC-system-source.zip)（178 个文件，含配置模板）。
+也可下载打包好的 [`ADC-system-source.zip`](ADC-system-source.zip)（233 个文件，含配置模板；不含密钥与构建产物）。
 `application.yml` 里的密钥是占位符，实际部署时需从环境变量或 `.env` 注入（模板见 `.env.example`）。
 源码已排除依赖目录（node_modules / target）和真实密钥。
 
